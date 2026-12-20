@@ -58,7 +58,7 @@ function forgetIdle(idle = 3600_000) {
 if (!demo) setInterval(forgetIdle, 10 * 60_000).unref();
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const FILES = new Set(['index.html', 'privacy.html', 'app.js', 'style.css', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest']);
+const FILES = new Set(['index.html', 'privacy.html', 'app.js', 'style.css', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'preview.png', 'manifest.webmanifest']);
 
 const routes = {
   'GET /api/state': app => app.state(),
@@ -169,7 +169,7 @@ const server = createServer(async (req, res) => {
     const file = /^\/privacy\/?$/i.test(url.pathname) ? 'privacy.html' : url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     if (req.method !== 'GET' || !FILES.has(file)) return reply(404, 'text/plain', 'Not found');
     const content = await readFile(join(root, 'public', file));
-    reply(200, MIME[extname(file)], file === 'privacy.html' ? content.toString().replaceAll('{{contact}}', contact) : content);
+    reply(200, MIME[extname(file)], extname(file) === '.html' ? content.toString().replaceAll('{{contact}}', contact).replaceAll('{{origin}}', publicUrl.origin) : content);
   } catch (err) {
     if (!err.status) console.error(err);
     reply(err.status ?? 500, 'application/json', JSON.stringify({ error: err.status ? err.message : 'Something went wrong in Stretch.' }));
