@@ -379,6 +379,30 @@ test('people who disconnect are deleted after the grace period, and nobody else'
   assert.deepEqual(root.deleteDisconnected(1000, Date.now() + 90 * 24 * 3600_000), ['stale']);
 });
 
+test('a finished workout updates again whenever its note is edited later, even back to what it was', async t => {
+  const { app, hevy, store, calls } = setup();
+  store.set('auto', { visibility: 'private', since: 0 });
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const write = async content => {
+    const w = await hevy.workout('W1');
+    for (const e of w.exercises) e.pinned_notes = [{ content }];
+    now += 24 * 3600_000; // a day later
+    await new Promise(r => setTimeout(r, 2));
+    await hevy.updateWorkout('W1', { exercises: w.exercises });
+    await app.autoUpdate();
+    return (await hevy.workout('W1')).exercises.map(e => Math.round(e.sets[0].weight_kg / LB));
+  };
+  assert.deepEqual(await write('red'), [20, 20]);
+  assert.deepEqual(await write('blue'), [40, 40]);
+  assert.deepEqual(await write('red'), [20, 20]);
+  assert.deepEqual(await write('blue'), [40, 40]);
+  const puts = count(calls, 'PUT /v1/workouts/W1');
+  now += 24 * 3600_000;
+  await app.autoUpdate();
+  assert.equal(count(calls, 'PUT /v1/workouts/W1'), puts, 'nothing is sent when nothing changed');
+});
+
 test('only people who turned it on are checked', () => {
   const store = openStore(':memory:', 'secret');
   const a = userStore('a', store), b = userStore('b', store);
