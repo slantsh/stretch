@@ -99,8 +99,8 @@ function renderLogin(message) {
       message && h('p', { role: 'alert' }, message),
       h('p', {}, 'For any exercise set to Resistance Band in Hevy. Free, in kg or lb, and you don\'t need Hevy Pro.'),
       h('p', { style: { margin: '24px 0 16px' } }, h('a', { class: 'btn primary wide', href: '/login' }, 'Log in with Hevy')),
-      h('p', { class: 'small dim' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
-      h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.')),
+      h('p', { class: 'small' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
+      h('p', { class: 'small' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.')),
     demo.view), footer());
   demo.play(0, true);
 }
@@ -149,8 +149,8 @@ function createDemo({ loop = false } = {}) {
     tabs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === index)));
     title.textContent = scene.title;
     stage.setAttribute('aria-label', `Note: ${(scene.flagged ?? scene.lines).join(', then ')}. ${scene.saved ? 'After the workout is saved' : 'After the workout is finished'}: ${scene.sets.map((s, i) => `Set ${i + 1}: ${s ? `${comboLabel(s)}, ${fmt(comboKg(s))}` : 'not updated'}`).join('. ')}.`);
-    const cells = scene.sets.map(() => h('div', { class: 'weight' }, '–'));
-    sets.replaceChildren(...cells.map((c, i) => h('div', { class: 'set example' }, h('span', {}, `Set ${i + 1}`), c)));
+    const cells = scene.sets.map(() => h('div', { class: 'weight' }, '–')), sources = cells.map(() => h('span', { class: 'source' }));
+    sets.replaceChildren(...cells.map((c, i) => h('div', { class: 'set example' }, h('span', {}, `Set ${i + 1}`), c, sources[i])));
     step.className = 'step';
     step.textContent = scene.saved ? 'Editing the workout in Hevy' : 'Logging the workout in Hevy';
     note.textContent = scene.before ?? '';
@@ -176,7 +176,7 @@ function createDemo({ loop = false } = {}) {
     if (scene.flagged) { note.textContent = scene.flagged.join('\n'); note.classList.add('flagged'); }
     for (const [i, s] of scene.sets.entries()) {
       if (stopped()) return;
-      if (s) { cells[i].replaceChildren(`${comboLabel(s)} · ${fmt(comboKg(s))}`, stripes(s)); cells[i].classList.add('filled'); }
+      if (s) { cells[i].textContent = fmt(comboKg(s)); sources[i].textContent = `Weight of ${comboLabel(s).toLowerCase()}`; }
       await pause(220);
     }
     if (!goOn || still) return;

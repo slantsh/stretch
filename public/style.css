@@ -31,7 +31,8 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .bandrow input { padding: 8px 6px; } .bandrow input[type=color] { padding: 4px; } .bandrow button { padding: 0; }
 .bandhead { font-size: 13px; color: var(--dim); margin: 18px 0 4px; }
 .set { display: grid; grid-template-columns: 28px 1fr 1.6fr; gap: 10px; align-items: center; margin-top: 8px; }
-.set.example { grid-template-columns: 64px 1fr; }
+.set.example { grid-template-columns: 44px 92px 1fr; gap: 12px; }
+.source { line-height: 1.25; } .source:not(:empty) { animation: appear .4s ease-out backwards; }
 .where { margin: 0 0 8px; font-size: 14px; color: var(--dim); }
 .control { width: 44px; padding: 0; flex: none; border-color: transparent; background: none; }
 .weight { flex-direction: column; gap: 5px; line-height: 1.15; }
@@ -42,9 +43,8 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .typed.flagged { box-shadow: inset 4px 0 var(--bad); }
 .step { margin: 10px 0 2px; color: var(--dim); } .step.done { color: var(--text); font-weight: 650; }
 .set div.weight { display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1px solid var(--line); }
-.filled .stripes i { animation: stretch .6s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: left; }
 @keyframes caret { to { opacity: 0; } }
-@keyframes stretch { from { transform: scaleX(0); } }
+@keyframes appear { from { opacity: 0; transform: translateX(-6px); } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; } }
 /* Looks like a thin bar, but keeps a full-size area to tap. */
 .tab, .tab[aria-pressed=true] { border: 0; padding: 0; background: none; }
@@ -82,7 +82,7 @@ footer .row { gap: 8px; flex: 1 0 auto; max-width: 100%; justify-content: flex-e
 [hidden] { display: none !important; }
 
 @media (min-width: 560px) { .phone { display: none; } .computer { display: inline; } .help { margin-left: 8px; } }
-@media (max-width: 400px) { .top { gap: 8px; } .top button { padding: 8px 10px; } }
+@media (max-width: 400px) { .set.example { grid-template-columns: 42px 70px 1fr; gap: 10px; } .top { gap: 8px; } .top button { padding: 8px 10px; } }
 @media (max-width: 350px) { h1 { font-size: 20px; } .top { gap: 6px; } .top button { padding: 8px 7px; } .top .help { min-width: 36px; } }
 
 /* Computers: the same screens, with things side by side where there's room. */
@@ -113,6 +113,7 @@ footer .row { gap: 8px; flex: 1 0 auto; max-width: 100%; justify-content: flex-e
   .bandrow { grid-template-columns: 44px 1fr 72px 80px 56px 40px; gap: 8px; }
   dialog { margin: auto; max-width: 480px; padding: 24px; }
 }
+@media (min-width: 1100px) { .set.example { grid-template-columns: 52px 130px 1fr; gap: 16px; } }
 @media (hover: hover) {
   button:not(:disabled):hover, .btn:hover { border-color: var(--text); }
 }
