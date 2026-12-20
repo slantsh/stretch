@@ -62,3 +62,7 @@ For a real login, create an OAuth app at https://developers.hevy.com/apps (needs
 - **Checking for workouts:** Hevy's webhook reports new ones. It doesn't report edits, so Stretch checks every 30 seconds for 2 hours after a note is flagged, and every 15 minutes otherwise. Without HTTPS there is no webhook, so it checks every 5 seconds.
 - **Data:** workouts and notes aren't stored. Hevy tokens are encrypted with a key made from the client secret, so changing the secret means everyone logs in again. Data is deleted 3 days after someone disconnects in Hevy.
 - **Exercises** are listed in `lib/starter-exercises.js`. Hevy's API can't edit or delete them once added.
+
+## License
+
+[AGPL-3.0](LICENSE). If you run a changed version as a website, you have to offer its users the source code. Some exercise names come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain. Hevy's name and logo belong to Hevy.
