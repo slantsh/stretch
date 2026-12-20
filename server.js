@@ -57,7 +57,6 @@ const routes = {
   'PUT /api/workouts': (app, _, body) => app.saveWorkout(body),
   'POST /api/note': (app, _, body) => app.readNote(body),
   'POST /api/workouts/ignore': (app, _, body) => app.ignoreWorkout(body),
-  'PUT /api/marker': (app, _, body) => app.saveMarker(body.marker),
   'PUT /api/auto': (app, _, body) => app.saveAuto(body.visibility),
   'GET /api/next': app => app.next(),
   'GET /api/exercises': app => app.exercises(),

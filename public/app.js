@@ -83,15 +83,17 @@ function renderLogin(message) {
 /** Example notes made from the person's own bands. Each set's result is a list of bands, or null when it isn't updated. */
 function examples() {
   const one = b => ({ ...b, count: 1 });
-  const [a, b] = state.bands.map(one), m = state.marker, low = x => x.name.toLowerCase();
-  const long = state.bands.map(low).find(n => /^[a-z]{5,}$/.test(n)) ?? low(a);
-  const typo = long.length > 3 ? long.slice(0, 2) + long.slice(3) : 'yelow';
+  const [a, b] = state.bands.map(one), low = x => x.name.toLowerCase();
+  // Two letters swapped, which Stretch recognizes for any band name. Any color it doesn't know works too.
+  const name = state.bands.map(low).find(n => /^[a-z]{4,}$/.test(n) && n[1] !== n[2]);
+  const typo = name ? name[0] + name[2] + name[1] + name.slice(3) : ['teal', 'violet'].find(c => !state.bands.some(x => low(x).includes(c)));
+  const flagged = `! ${typo}`, right = name ?? low(a);
   return [
     { title: 'One line covers every set', lines: [low(a)], sets: [[a], [a], [a]] },
     { title: 'Or write a line for each set', lines: b ? [`${low(a)} + ${low(b)}`, low(a), low(b)] : [low(a), low(a), '-'], sets: b ? [[a, b], [a], [b]] : [[a], [a], null] },
-    { title: `Adding a comment? Start with ${m}`, lines: [`${m} ${low(a)}, felt easy`], sets: [[a], [a], [a]] },
-    { title: 'Typos get a ! to fix', lines: [`${m} ${typo}`], flagged: [`${m}! ${typo}`], sets: [null, null, null] },
-    { title: 'Fix the note, then save the workout', before: `${m}! ${typo}`, lines: [`${m} ${long}`], sets: Array(3).fill([one(state.bands.find(x => low(x) === long) ?? state.bands[0])]), saved: true },
+    { title: 'Comments go after a comma', lines: [`${low(a)}, felt easy`], sets: [[a], [a], [a]] },
+    { title: 'Typos get a ! to fix', lines: [typo], flagged: [flagged], sets: [null, null, null] },
+    { title: 'Fix the note, then save the workout', before: flagged, lines: [right], sets: Array(3).fill([one(state.bands.find(x => low(x) === right))]), saved: true },
   ];
 }
 
@@ -385,10 +387,6 @@ function renderBands() {
     return h('div', { class: 'row' }, all);
   };
   const autos = choices([['Off', null], ['Shared', 'public'], ['Private', 'private']], state.auto, async v => { state.auto = (await api('PUT', '/api/auto', { visibility: v })).auto; });
-  const example = h('p', { class: 'note' });
-  const drawExample = () => { example.textContent = `${edit[0]?.name || 'Red'}\n${state.marker} ${edit[0]?.name || 'Red'}, felt easy`; };
-  const markers = choices(state.markers.map(m => [m, m]), state.marker, async v => { state.marker = (await api('PUT', '/api/marker', { marker: v })).marker; drawExample(); });
-  drawExample();
   show(
     h('div', { class: 'row' }, !first && h('button', { class: 'plain', 'aria-label': 'Back', onclick: renderHome }, '‹'), h('h1', { class: 'grow' }, first ? 'Set up your bands' : 'Bands'), units),
     first && h('p', {}, 'These weights are examples. Change them to match yours.'),
@@ -400,7 +398,6 @@ function renderBands() {
     h('p', {}, h('button', { class: 'primary wide', onclick: async e => {
       if (await run(async () => { state.bands = (await api('PUT', '/api/bands', { bands: edit })).bands; }, e.currentTarget)) { if (first) renderGuide(); else { renderHome(); toast('Bands saved'); } }
     } }, 'Save bands')),
-    !first && [h('h2', {}, 'Start lines that have other words with'), markers, example],
     !first && [h('h2', {}, 'Update workouts automatically'), autos,
       h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.')],
     !first && h('div', { class: 'row', style: { 'margin-top': '32px' } },

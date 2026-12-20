@@ -8,11 +8,11 @@ Live at https://stretch-for-hevy.fly.dev. Independent, not made or endorsed by H
 
 Weights change after you **finish** the workout in Hevy, not while you log it. If you edit a workout later, they change again after you **save** it.
 
-One line covers every set, or write one line per set:
+Bands first, then a comma, then any comment. One line covers every set, or write one line per set:
 
 ```
 red + yellow
-red + yellow
+red + yellow, felt easy
 red
 ```
 
@@ -21,14 +21,14 @@ red
 | `red blue`, `red, blue`, `r+b` | Red and Blue |
 | `2 red`, `red x2` | Two Reds |
 | `same` / `-` | Same as the line above / no bands |
-| `+ red, felt easy` | Red. A line with other words needs a `+` first, then the bands |
+| `red, felt easy` | Red. Comments go after a comma |
 | `red 12 reps`, `🔴 red` | Red. Reps and emoji don't count as other words |
 | `red felt easy` | Flagged as `! red felt easy`, and Stretch asks "Did you mean Red?", unless another line is clear |
 | `back felt tight` | A comment |
 | `red yelow` | Flagged as `! red yelow`, and not updated until it's fixed |
-| `+ yelow, hard` | Flagged as `+! yelow, hard` |
+| `red, 10kg db` | Flagged, because the band isn't the whole weight |
 
-Names, shorthand, weights and the `+` can be changed under Bands. Only exercises with Resistance Band as their equipment in Hevy are read. Notes are read by fixed rules, not AI.
+Names, shorthand and weights can be changed under Bands. Only exercises with Resistance Band as their equipment in Hevy are read. Notes are read by fixed rules, not AI.
 
 ## What else it does
 

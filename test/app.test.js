@@ -209,14 +209,14 @@ test('automatic updates fill in clear exercises and flag unclear lines until the
   assert.deepEqual(await app.autoUpdate(), []);
   assert.equal(puts(), before, 'nothing new to say');
 
-  await edit(1, 'green\n+! bleu\nkeep going!!');
+  await edit(1, 'green\n! bleu\nkeep going!!');
   before = puts();
   await app.autoUpdate();
   assert.equal(puts(), before, 'still wrong and already flagged');
-  await edit(1, 'green\n+! blue, ok\nkeep going!!');
+  await edit(1, 'green\n! blue, ok\nkeep going!!');
   assert.deepEqual(await app.autoUpdate(), ['Sample Arm Day']);
   assert.deepEqual(await lbs(1), [30, 40]);
-  assert.equal(await note(1), 'green\n+ blue, ok\nkeep going!!');
+  assert.equal(await note(1), 'green\nblue, ok\nkeep going!!');
   assert.deepEqual((await app.review()).workouts, []);
 });
 
@@ -342,14 +342,14 @@ test('a flagged note can be rewritten in Stretch', async () => {
   assert.deepEqual([e.note, e.text], ['! set 1 green, set 2 blue', 'set 1 green, set 2 blue']);
 
   const types = e.sets.map(s => s.type);
-  assert.match(app.readNote({ note: 'green\n+ bleu', types }).problem, /bleu/);
+  assert.match(app.readNote({ note: 'green\nbleu', types }).problem, /bleu/);
   assert.match(app.readNote({ note: 'nothing', types }).problem, /No bands/);
-  const read = app.readNote({ note: '! green\n+! blue, hard', types });
+  const read = app.readNote({ note: '! green\n! blue, hard', types });
   assert.deepEqual([read.problem, read.sets.map(comboLabel)], [null, ['Green', 'Blue']]);
 
-  await app.saveWorkout({ workoutId: w.id, updatedAt: w.updatedAt, isPrivate: true, changes: { 1: read.sets.map(s => s.map(({ id, count }) => ({ id, count }))) }, notes: { 1: '! green\n+! blue, hard\n' } });
+  await app.saveWorkout({ workoutId: w.id, updatedAt: w.updatedAt, isPrivate: true, changes: { 1: read.sets.map(s => s.map(({ id, count }) => ({ id, count }))) }, notes: { 1: '! green\n! blue, hard\n' } });
   const after = (await hevy.workout('W1')).exercises;
-  assert.deepEqual(after[1].pinned_notes, [{ content: 'Bands:\nGreen\nGreen' }, { content: 'green\n+ blue, hard' }]);
+  assert.deepEqual(after[1].pinned_notes, [{ content: 'Bands:\nGreen\nGreen' }, { content: 'green\nblue, hard' }]);
   assert.deepEqual(after[1].sets.map(s => Math.round(s.weight_kg / LB)), [30, 40]);
   assert.equal(after[0].pinned_notes[0].content, 'red + yellow\nred + yellow\njust red');
   assert.deepEqual((await app.review()).workouts, []);
