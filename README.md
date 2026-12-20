@@ -22,6 +22,8 @@ red
 | `2 red`, `red x2` | Two Reds |
 | `same` / `-` | Same as the line above / no bands |
 | `+ red, felt easy` | Red. A line with other words needs a `+` first, then the bands |
+| `red 12 reps`, `🔴 red` | Red. Reps and emoji don't count as other words |
+| `red felt easy` | Flagged as `! red felt easy`, and Stretch asks "Did you mean Red?", unless another line is clear |
 | `back felt tight` | A comment |
 | `red yelow` | Flagged as `! red yelow`, and not updated until it's fixed |
 | `+ yelow, hard` | Flagged as `+! yelow, hard` |

@@ -50,7 +50,7 @@ for (const [note, want] of Object.entries({
 })) test(`reads: ${note.replaceAll('\n', ' / ')}`, () => assert.equal(read(note), want ?? null));
 
 test('notes without bands are left alone', () => {
-  for (const note of ['', 'Elbows tucked, pause on the chest', 'I was tired and bored', 'colored mat', 'same\n-', 'b careful', 'b/c I was tired', 'y did it hurt', 'r12', 'red felt easy', 'blk today', 'Used red and yellow today', 'my face went red']) assert.equal(read(note), null, note);
+  for (const note of ['', 'Elbows tucked, pause on the chest', 'I was tired and bored', 'colored mat', 'same\n-', 'b careful', 'b/c I was tired', 'y did it hurt', 'r12']) assert.equal(read(note), null, note);
 });
 
 test('unclear notes are flagged, not guessed', () => {
@@ -61,7 +61,7 @@ test('unclear notes are flagged, not guessed', () => {
   assert.match(read('1. red\n3. blue\n2. red'), /don't match/);
   assert.match(read('blue instead of red'), /Can't tell/);
   assert.match(read('two yellows'), /own 1/);
-  assert.match(read('red felt easy\nblue', ['normal', 'normal']), /Start it with \+/);
+  assert.match(read('red felt easy\nblue', ['normal', 'normal']), /Did you mean Red\?/);
   assert.match(read('+ blue instead of red, ouch'), /“red” comes after other words/);
   assert.match(read('+ yelow'), /isn't one of your bands/);
   assert.match(read('red\n+ yelow', ['normal', 'normal']), /isn't one of your bands/);
@@ -110,9 +110,29 @@ test('flags go at the start and come off cleanly', () => {
   }
 });
 
+test('reps and emoji beside a band are fine', () => {
+  for (const note of ['red 12 reps', 'red (12 reps)', '12 reps red', 'red x 12 reps', 'red x2 reps', 'red 8-12 reps', '🔴 red', 'red 💪🏽', '+ red 12 reps, hard', '❤️ red']) assert.equal(read(note), 'r r r', note);
+  assert.equal(read('2 red 10 reps\nred 8 reps\nblue 6 reps'), 'r+r r b');
+  assert.equal(read('12 reps'), null);
+});
+
+test('a band named only in a comment is flagged with a question', () => {
+  for (const [note, name] of [['red, 10kg db', 'Red'], ['keep back straight. red', 'Red'], ['red felt easy', 'Red'], ['blk today', 'Black'], ['my face went red', 'Red'], ['used red and yellow today', 'Red + Yellow']]) {
+    const r = parseNote(note, owned, N3);
+    assert.deepEqual([r.maybe, r.flagged], [true, [0]], note);
+    assert.ok(r.problem.startsWith(`Did you mean ${name}? `), r.problem);
+    const fix = r.problem.match(/“(.*)”/)[1]; // what it suggests has to work
+    assert.equal(parseNote(fix, owned, N3).problem, null, fix);
+  }
+  assert.equal(parseNote('red\nthe blue one is fraying', owned, ['normal', 'normal']).maybe, true, 'could be meant for set 2');
+  assert.equal(read('red\nkeep back straight, the blue one is fraying'), 'r r r', 'a clear line wins');
+  assert.equal(parseNote('red yelow', owned, N3).maybe, undefined);
+  for (const note of ['b careful', 'keep back straight', 'felt strong today']) assert.equal(read(note), null, note);
+});
+
 test('the marker can be changed', () => {
   assert.equal(read('* red, felt easy', N3, '*'), 'r r r');
-  assert.equal(read('+ red, felt easy', N3, '*'), null);
+  assert.match(read('+ red, felt easy', N3, '*'), /Start the line with “\* red”/);
   assert.equal(read('# 2 reds ok', N3, '#'), 'r+r r+r r+r');
 });
 

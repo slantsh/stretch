@@ -403,6 +403,29 @@ test('a finished workout updates again whenever its note is edited later, even b
   assert.equal(count(calls, 'PUT /v1/workouts/W1'), puts, 'nothing is sent when nothing changed');
 });
 
+test('a maybe is flagged, and ignoring it puts the note back', async () => {
+  const { app, hevy, store, calls } = setup();
+  store.set('auto', { visibility: 'public', since: 0 });
+  const w = await hevy.workout('W1');
+  for (const e of w.exercises) e.pinned_notes = [{ content: 'keep back straight. red' }];
+  await hevy.updateWorkout('W1', { exercises: w.exercises });
+  const [listed] = (await app.review()).workouts;
+  assert.equal(listed.why, 'A note mentions a band');
+  let now = await hevy.workout('W1');
+  assert.deepEqual(now.exercises.map(e => e.pinned_notes[0].content), Array(2).fill('! keep back straight. red'));
+  assert.ok(now.exercises.every(e => e.sets.every(s => s.weight_kg === 0)));
+
+  await app.ignoreWorkout({ workoutId: listed.id, updatedAt: listed.updatedAt });
+  now = await hevy.workout('W1');
+  assert.deepEqual(now.exercises.map(e => e.pinned_notes[0].content), Array(2).fill('keep back straight. red'));
+  assert.equal(now.is_private, false, 'keeps the visibility');
+  const puts = count(calls, 'PUT /v1/workouts/W1');
+  assert.deepEqual((await app.review()).workouts, []);
+  assert.deepEqual(await app.autoUpdate(), []);
+  assert.equal(count(calls, 'PUT /v1/workouts/W1'), puts);
+  assert.equal(app.isFixing(), false);
+});
+
 test('only people who turned it on are checked', () => {
   const store = openStore(':memory:', 'secret');
   const a = userStore('a', store), b = userStore('b', store);
@@ -446,7 +469,7 @@ test('a band exercise created a moment ago is recognized', async () => {
 test('an ignored workout stays ignored', async () => {
   const { app } = setup();
   const [w] = (await app.review()).workouts;
-  app.ignoreWorkout({ workoutId: w.id, updatedAt: w.updatedAt });
+  await app.ignoreWorkout({ workoutId: w.id, updatedAt: w.updatedAt });
   assert.deepEqual((await app.review()).workouts, []);
 });
 
