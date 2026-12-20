@@ -55,6 +55,8 @@ For a real login, create an OAuth app at https://developers.hevy.com/apps (needs
 3. `fly secrets set HEVY_CLIENT_ID=... HEVY_CLIENT_SECRET=... CONTACT_EMAIL=...`
 4. `fly deploy --ha=false`
 
+After that, pushing to `main` runs the tests and updates the site if they pass (`.github/workflows/deploy.yml`). It needs a Fly deploy token saved as the GitHub secret `FLY_API_TOKEN`.
+
 ## Good to know
 
 - **Visibility:** every workout update must say whether it's private. Leaving it out turned a private workout into "Followers" on a real account, and the API doesn't say what it was. So Stretch uses the person's own choice, private by default.
