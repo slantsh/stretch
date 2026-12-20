@@ -37,6 +37,7 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .typed { white-space: pre-line; min-height: 94px; padding: 10px; background: var(--bg); font-size: 17px; }
 .typed.typing::after { content: ''; display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -.2em; background: currentColor; animation: caret 1s steps(2) infinite; }
 .typed.flagged { box-shadow: inset 4px 0 var(--bad); }
+.step { margin: 10px 0 2px; color: var(--dim); } .step.done { color: var(--text); font-weight: 650; }
 .set div.weight { display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1px solid var(--line); }
 .filled .stripes i { animation: stretch .45s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: left; }
 @keyframes caret { to { opacity: 0; } }

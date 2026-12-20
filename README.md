@@ -6,6 +6,8 @@ Live at https://stretch-for-hevy.fly.dev. Independent, not made or endorsed by H
 
 ## Writing notes
 
+Weights change after you **finish** the workout in Hevy, not while you log it. If you edit a workout later, they change again after you **save** it.
+
 One line covers every set, or write one line per set:
 
 ```

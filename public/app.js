@@ -84,20 +84,21 @@ function renderLogin(message) {
 function examples() {
   const one = b => ({ ...b, count: 1 });
   const [a, b] = state.bands.map(one), m = state.marker, low = x => x.name.toLowerCase();
-  const long = state.bands.map(low).find(n => /^[a-z]{5,}$/.test(n)) ?? 'yellow';
-  const typo = long.slice(0, 2) + long.slice(3);
+  const long = state.bands.map(low).find(n => /^[a-z]{5,}$/.test(n)) ?? low(a);
+  const typo = long.length > 3 ? long.slice(0, 2) + long.slice(3) : 'yelow';
   return [
     { title: 'One line covers every set', lines: [low(a)], sets: [[a], [a], [a]] },
     { title: 'Or write a line for each set', lines: b ? [`${low(a)} + ${low(b)}`, low(a), low(b)] : [low(a), low(a), '-'], sets: b ? [[a, b], [a], [b]] : [[a], [a], null] },
     { title: `Adding a comment? Start with ${m}`, lines: [`${m} ${low(a)}, felt easy`], sets: [[a], [a], [a]] },
     { title: 'Typos get a ! to fix', lines: [`${m} ${typo}`], flagged: [`${m}! ${typo}`], sets: [null, null, null] },
+    { title: 'Fix the note, then save the workout', before: `${m}! ${typo}`, lines: [`${m} ${long}`], sets: Array(3).fill([one(state.bands.find(x => low(x) === long) ?? state.bands[0])]), saved: true },
   ];
 }
 
 function renderGuide() {
   const scenes = examples(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const title = h('h2', { 'aria-live': 'polite' }), note = h('div', { class: 'typed' }), sets = h('div');
-  const stage = h('div', { class: 'card', role: 'img' }, note, sets);
+  const title = h('h2', { 'aria-live': 'polite' }), note = h('div', { class: 'typed' }), step = h('p', { class: 'step' }), sets = h('div');
+  const stage = h('div', { class: 'card', role: 'img' }, note, step, sets);
   const pause = ms => new Promise(done => setTimeout(done, still ? 0 : ms));
   let playing = 0;
 
@@ -106,9 +107,15 @@ function renderGuide() {
     const scene = scenes[index];
     tabs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === index)));
     title.textContent = scene.title;
-    stage.setAttribute('aria-label', `Note: ${(scene.flagged ?? scene.lines).join(', then ')}. ${scene.sets.map((s, i) => `Set ${i + 1}: ${s ? `${comboLabel(s)}, ${fmt(comboKg(s))}` : 'not updated'}`).join('. ')}.`);
+    stage.setAttribute('aria-label', `Note: ${(scene.flagged ?? scene.lines).join(', then ')}. ${scene.saved ? 'After the workout is saved' : 'After the workout is finished'}: ${scene.sets.map((s, i) => `Set ${i + 1}: ${s ? `${comboLabel(s)}, ${fmt(comboKg(s))}` : 'not updated'}`).join('. ')}.`);
     const cells = scene.sets.map(() => h('div', { class: 'weight' }, '–'));
     sets.replaceChildren(...cells.map((c, i) => h('div', { class: 'set' }, h('span', { class: 'dim' }, String(i + 1)), h('span', {}, '12 reps'), c)));
+    step.className = 'step';
+    step.textContent = scene.saved ? 'Editing the workout in Hevy' : 'Logging the workout in Hevy';
+    note.textContent = scene.before ?? '';
+    note.classList.toggle('flagged', !!scene.before);
+    if (scene.before) await pause(1300);
+    if (stopped()) return;
     note.textContent = '';
     note.classList.remove('flagged');
     note.classList.add('typing');
@@ -118,9 +125,13 @@ function renderGuide() {
       note.textContent += ch;
       await pause(ch === '\n' ? 260 : 65);
     }
-    await pause(500);
+    await pause(900);
     if (stopped()) return;
     note.classList.remove('typing');
+    step.textContent = scene.saved ? 'Workout saved' : 'Workout finished';
+    step.classList.add('done');
+    await pause(700);
+    if (stopped()) return;
     if (scene.flagged) { note.textContent = scene.flagged.join('\n'); note.classList.add('flagged'); }
     for (const [i, s] of scene.sets.entries()) {
       if (stopped()) return;
@@ -135,7 +146,8 @@ function renderGuide() {
 
   const tabs = scenes.map((s, i) => h('button', { class: 'grow', 'aria-label': s.title, onclick: () => play(i, false) }, String(i + 1)));
   show(h('h1', {}, 'Write your bands in the note'),
-    h('p', {}, 'In Hevy, add a note to a resistance band exercise. When you finish the workout, Stretch sets the weights.'),
+    h('p', {}, 'In Hevy, add a note to a resistance band exercise.'),
+    h('p', {}, 'Weights change only after you ', h('strong', {}, 'finish'), ' the workout, not while you log it. If you edit it later, ', h('strong', {}, 'save'), ' it in Hevy and they change again.'),
     title, stage, h('div', { class: 'row' }, tabs),
     h('p', {}, h('button', { class: 'primary wide', onclick: () => { playing++; renderHome(); } }, 'Got it')));
   play(0, true);
@@ -384,13 +396,16 @@ function renderBands() {
     rows,
     h('button', { class: 'wide', onclick: () => { edit.push({ id: uid(), name: '', color: '#a3a3a3', weightKg: null, qty: 1 }); draw(); } }, 'Add a band'),
     first && [h('h2', {}, 'Update workouts automatically'), autos,
-      h('p', {}, 'Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.')],
+      h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.')],
     h('p', {}, h('button', { class: 'primary wide', onclick: async e => {
       if (await run(async () => { state.bands = (await api('PUT', '/api/bands', { bands: edit })).bands; }, e.currentTarget)) { if (first) renderGuide(); else { renderHome(); toast('Bands saved'); } }
     } }, 'Save bands')),
     !first && [h('h2', {}, 'Start lines that have other words with'), markers, example],
     !first && [h('h2', {}, 'Update workouts automatically'), autos,
-      h('p', {}, 'Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.')],
+      h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.')],
+    !first && h('div', { class: 'row', style: { 'margin-top': '32px' } },
+      h('button', { class: 'grow', onclick: renderGuide }, 'How to write notes'),
+      h('a', { class: 'btn', href: 'https://github.com/slantsh/stretch', target: '_blank', rel: 'noopener' }, 'GitHub')),
     !state.demo && [h('h2', {}, state.username), h('div', { class: 'row' },
       h('button', { class: 'grow', onclick: () => run(async () => { await api('POST', '/api/logout', {}); boot(); }) }, 'Log out'),
       h('button', { class: 'grow danger', onclick: () => confirmSheet('Delete your Stretch data?', 'This deletes your bands, combos and Hevy login. Your routines stay in Hevy. To fully disconnect, also remove Stretch in Hevy under “Apps and AI plugins”.', 'Delete', () => run(async () => {
