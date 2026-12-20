@@ -9,6 +9,7 @@ import { demoData, demoTransport } from './lib/demo.js';
 import { openStore } from './lib/store.js';
 import { createApp } from './lib/app.js';
 import { readWebhook } from './lib/webhook.js';
+import { clientAddress, createLimit } from './lib/limit.js';
 
 const root = import.meta.dirname;
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
@@ -31,6 +32,9 @@ if (demo) {
 }
 const oauth = createOAuth({ clientId, clientSecret, redirectUri: `${publicUrl.origin}/oauth/callback` });
 const send = sender();
+
+// Each login attempt asks Hevy, which allows 1,000 requests per 5 minutes for the whole server.
+const loginsFrom = createLimit(20, 10 * 60_000), loginsTotal = createLimit(200, 5 * 60_000);
 
 const apps = new Map();
 function appFor(userId) {
@@ -79,6 +83,7 @@ async function callback(req, res, url) {
   const q = url.searchParams, expected = cookies(req).stretch_state;
   if (!expected || q.get('state') !== expected) return redirect(res, '/?login=expired', [clear]);
   if (!q.get('code')) return redirect(res, '/?login=declined', [clear]);
+  if (!loginsFrom(clientAddress(req, !!process.env.FLY_APP_NAME)) || !loginsTotal('all')) return redirect(res, '/?login=busy', [clear]);
   let result;
   try { result = await oauth.exchange(q.get('code')); } catch (err) {
     console.error('Login failed:', err.message);

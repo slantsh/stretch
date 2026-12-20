@@ -416,7 +416,7 @@ async function boot() {
   const result = new URLSearchParams(location.search).get('login');
   if (result) history.replaceState(null, '', '/');
   try { state = await api('GET', '/api/state'); } catch (e) {
-    if (e.status === 401) return renderLogin({ declined: 'You declined the connection, so nothing was shared.', expired: 'That login expired. Try again.', failed: "Hevy login didn't work. Try again." }[result]);
+    if (e.status === 401) return renderLogin({ declined: 'You declined the connection, so nothing was shared.', expired: 'That login expired. Try again.', busy: 'Too many login attempts. Try again in 10 minutes.', failed: "Hevy login didn't work. Try again." }[result]);
     return show(h('p', {}, e.message), h('button', { onclick: boot }, 'Try again'));
   }
   home();

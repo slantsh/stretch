@@ -65,6 +65,7 @@ After that, pushing to `main` runs the tests and updates the site if they pass (
 
 - **Visibility:** every workout update must say whether it's private. Leaving it out turned a private workout into "Followers" on a real account, and the API doesn't say what it was. So Stretch uses the person's own choice, private by default.
 - **Nothing else changes:** photos, videos, reps, effort ratings and other notes are sent back as they were. If a workout or routine changed in Hevy in the meantime, Stretch stops instead of overwriting it.
+- **Changing a band's weight** applies to new workouts. Past ones keep their weights unless they're edited again.
 - **Checking for workouts:** Hevy's webhook reports new ones. It doesn't report edits, so Stretch checks every 30 seconds for 2 hours after a note is flagged, and every 15 minutes otherwise. Without HTTPS there is no webhook, so it checks every 5 seconds.
 - **Data:** workouts and notes aren't stored. Hevy tokens are encrypted with a key made from the client secret, so changing the secret means everyone logs in again. Data is deleted 3 days after someone disconnects in Hevy.
 - **Exercises** are listed in `lib/starter-exercises.js`. Hevy's API can't edit or delete them once added.

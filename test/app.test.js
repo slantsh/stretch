@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHmac } from 'node:crypto';
 import { readWebhook } from '../lib/webhook.js';
+import { clientAddress, createLimit } from '../lib/limit.js';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -432,6 +433,48 @@ test('remembered entries are capped, keeping the most recently used', () => {
   remember(map, 'a', 2, 3);
   remember(map, 'd', 1, 3);
   assert.deepEqual([...map], [['c', 1], ['a', 2], ['d', 1]]);
+});
+
+test('login attempts are limited per address, and start over after the window', () => {
+  let time = 0;
+  const allow = createLimit(2, 1000, { keys: 2, now: () => time });
+  assert.deepEqual([allow('a'), allow('a'), allow('a'), allow('b')], [true, true, false, true]);
+  time = 1000;
+  assert.equal(allow('a'), true);
+  allow('c'); // a third address pushes out the oldest
+  assert.equal(allow('b'), true);
+});
+
+test('addresses are trusted only from Fly, and one IPv6 network counts once', () => {
+  const req = (remoteAddress, fly) => ({ headers: fly ? { 'fly-client-ip': fly } : {}, socket: { remoteAddress } });
+  assert.equal(clientAddress(req('10.0.0.1', '1.2.3.4'), true), '1.2.3.4');
+  assert.equal(clientAddress(req('10.0.0.1', '1.2.3.4'), false), '10.0.0.1');
+  assert.equal(clientAddress(req('::ffff:10.0.0.1'), false), '10.0.0.1');
+  assert.equal(clientAddress(req('2001:db8:1:2:aaaa::1'), false), clientAddress(req('2001:0db8:1:2:bbbb:1:2:3'), false));
+  assert.notEqual(clientAddress(req('2001:db8:1:2::1'), false), clientAddress(req('2001:db8:1:3::1'), false));
+});
+
+test('changing a band weight leaves past workouts alone, until their note is edited', async () => {
+  for (const before of [0, 20 * LB]) { // updated by Stretch, or already right
+    const { app, hevy, store } = setup();
+    store.set('auto', { visibility: 'private', since: 0 });
+    const edit = async (content, kg) => {
+      const w = await hevy.workout('W1');
+      for (const e of w.exercises) { e.pinned_notes = [{ content }]; if (kg != null) for (const x of e.sets) x.weight_kg = kg; }
+      await new Promise(r => setTimeout(r, 2));
+      await hevy.updateWorkout('W1', { exercises: w.exercises });
+      await app.autoUpdate();
+    };
+    const lbs = async () => Math.round((await hevy.workout('W1')).exercises[0].sets[0].weight_kg / LB);
+    await edit('red', before);
+    assert.equal(await lbs(), 20);
+    app.saveBands(app.state().bands.map(b => (b.name === 'Red' ? { ...b, weightKg: 25 * LB } : b)));
+    await app.autoUpdate();
+    assert.equal(await lbs(), 20);
+    assert.deepEqual((await app.review()).workouts, []);
+    await edit('red, felt easy');
+    assert.equal(await lbs(), 25);
+  }
 });
 
 test('only people who turned it on are checked', () => {
