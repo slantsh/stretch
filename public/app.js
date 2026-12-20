@@ -69,6 +69,8 @@ function confirmSheet(title, text, yes, action) {
     h('button', { class: 'grow danger', onclick: () => { closeSheet(); action(); } }, yes)));
 }
 
+const footer = () => h('footer', {}, h('a', { href: '/privacy' }, 'Privacy policy'));
+
 // ---- login ----
 function renderLogin(message) {
   // There's room beside the text on a computer, so show what it does with example bands.
@@ -79,9 +81,8 @@ function renderLogin(message) {
     message && h('p', { role: 'alert' }, message),
     h('p', { style: { margin: '24px 0' } }, h('a', { class: 'btn primary wide', href: '/login' }, 'Log in with Hevy')),
     h('p', { class: 'small dim' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
-    h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.'),
-    h('p', {}, h('a', { href: '/privacy' }, 'Privacy policy'))),
-    demo && h('div', { class: 'demo' }, demo.title, demo.stage, demo.tabs)));
+    h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.')),
+    demo && h('div', { class: 'demo' }, demo.title, demo.stage, demo.tabs)), footer());
   if (demo) demo.play(0, true);
 }
 
@@ -178,7 +179,7 @@ function renderHome() {
     auto,
     h('div', { class: 'cols' }, h('div', { class: 'updates' }, notes, next),
       h('div', {}, h('h2', {}, 'Routines'), list, h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')))),
-    h('p', { style: { 'margin-top': '32px' } }, h('a', { href: '/privacy' }, 'Privacy policy')));
+    footer());
 
   run(async () => {
     try {
