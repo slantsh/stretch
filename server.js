@@ -3,7 +3,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { Hevy, sender } from './lib/hevy.js';
+import { Hevy, limitTransport, sender } from './lib/hevy.js';
 import { createOAuth, oauthTransport } from './lib/oauth.js';
 import { demoData, demoTransport } from './lib/demo.js';
 import { openStore } from './lib/store.js';
@@ -36,17 +36,26 @@ const send = sender();
 // Each login attempt asks Hevy, which allows 1,000 requests per 5 minutes for the whole server.
 const loginsFrom = createLimit(20, 10 * 60_000), loginsTotal = createLimit(200, 5 * 60_000);
 
-const apps = new Map();
+// Opening Stretch takes about 20 requests to Hevy, and importing every exercise about 60.
+const hevyRequests = createLimit(200, 5 * 60_000);
+
+const apps = new Map(); // user id -> { app, used }
 function appFor(userId) {
-  if (!apps.has(userId)) {
+  let entry = apps.get(userId);
+  if (!entry) {
     const mine = store.forUser(userId);
-    apps.set(userId, createApp({
-      demo, store: mine,
-      hevy: new Hevy(demo ? demoTransport() : oauthTransport({ oauth, store: mine, send })),
-    }));
+    const transport = demo ? demoTransport() : oauthTransport({ oauth, store: mine, send });
+    entry = { app: createApp({ demo, store: mine, hevy: new Hevy(limitTransport(transport, () => demo || hevyRequests(userId))) }) };
+    apps.set(userId, entry);
   }
-  return apps.get(userId);
+  entry.used = Date.now();
+  return entry.app;
 }
+/** Forgets people nobody has needed for an hour. Everything that matters is in the database. */
+function forgetIdle(idle = 3600_000) {
+  for (const [id, { used }] of apps) if (Date.now() - used > idle) { apps.delete(id); lastCheck.delete(id); }
+}
+if (!demo) setInterval(forgetIdle, 10 * 60_000).unref();
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const FILES = new Set(['index.html', 'privacy.html', 'app.js', 'style.css', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest']);
@@ -184,7 +193,7 @@ async function autoUpdateAll() {
       await app.autoUpdate();
     } catch (err) {
       if (err.status !== 401) console.error('Automatic update failed:', err.message);
-      if (err.status === 429) break;
+      if (err.status === 429 && !err.justThem) break; // Hevy is limiting all of us
     }
   }
   // Hevy allows 1,000 requests per 5 minutes from one address. Use at most half, even if everyone is fixing notes.

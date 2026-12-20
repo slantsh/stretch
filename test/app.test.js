@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { bandNote, cleanBands, comboKg, comboLabel, hitTarget, LB, nextCombo, toHevyExercise, toHevyWorkoutExercise } from '../lib/bands.js';
 import { starters } from '../lib/starter-exercises.js';
 import { demoData, demoTransport } from '../lib/demo.js';
-import { Hevy, HevyError } from '../lib/hevy.js';
+import { Hevy, HevyError, limitTransport } from '../lib/hevy.js';
 import { openStore } from '../lib/store.js';
 import { createApp, norm, remember } from '../lib/app.js';
 import { createOAuth, oauthTransport } from '../lib/oauth.js';
@@ -482,6 +482,32 @@ test('changing a band weight leaves past workouts alone, until their note is edi
     await edit('red, felt easy');
     assert.equal(await lbs(), 25);
   }
+});
+
+test('one person asking too much is stopped without reaching Hevy', async () => {
+  let asked = 0, left = 2;
+  const request = limitTransport(async () => { asked++; return 'ok'; }, () => left-- > 0);
+  assert.deepEqual([await request('GET', '/'), await request('GET', '/')], ['ok', 'ok']);
+  await assert.rejects(request('GET', '/'), e => e.status === 429 && e.justThem && !e.uncertain);
+  assert.equal(asked, 2);
+});
+
+test("Hevy's exercises are shared between users, custom ones are not", async () => {
+  const list = () => new Hevy(async () => ({ page_count: 1, exercise_templates: [
+    { id: '1', title: 'Row', type: 'weight_reps', equipment: 'resistance_band', is_custom: false, thumbnail_url: 'x' },
+    { id: '2', title: 'Mine', type: 'weight_reps', equipment: 'other', is_custom: true }] })).templates();
+  const [a, b] = [await list(), await list()];
+  assert.equal(a[0], b[0]);
+  assert.notEqual(a[1], b[1]);
+  assert.deepEqual(a[0], { id: '1', title: 'Row', type: 'weight_reps', equipment: 'resistance_band', is_custom: false });
+});
+
+test('nothing but the workout list is fetched when every workout is settled', async () => {
+  const { app, store, calls } = setup();
+  store.set('auto', { visibility: 'private', since: 0 });
+  store.set('handled', { W0: { updatedAt: '2026-01-05T17:40:00Z' }, W1: { updatedAt: '2026-01-07T17:30:00Z' } });
+  await app.autoUpdate();
+  assert.deepEqual(calls, ['GET /v1/workouts']);
 });
 
 test('only people who turned it on are checked', () => {
