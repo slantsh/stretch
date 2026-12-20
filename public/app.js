@@ -82,7 +82,11 @@ function confirmSheet(title, text, yes, action) {
     h('button', { class: 'grow danger', onclick: () => { closeSheet(); action(); } }, yes)));
 }
 
-const footer = () => h('footer', {}, h('a', { href: '/privacy' }, 'Privacy policy'));
+const footer = (...extra) => h('footer', {}, h('a', { href: '/privacy' }, 'Privacy policy'), ...extra);
+const logOut = () => run(async () => { await api('POST', '/api/logout', {}); boot(); });
+const deleteData = () => confirmSheet('Delete your Stretch data?', 'This deletes your bands, combos and Hevy login. Your routines stay in Hevy. To fully disconnect, also remove Stretch in Hevy under “Apps and AI plugins”.', 'Delete', () => run(async () => {
+  await api('POST', '/api/delete-data', {}); renderLogin('Your Stretch data was deleted.');
+}));
 
 // ---- login ----
 function renderLogin(message) {
@@ -225,7 +229,7 @@ function renderHome(fresh) {
     h('div', { class: 'row' }, h('h1', { class: 'grow' }, 'Stretch'), h('button', { onclick: renderExercises }, 'Exercises'), h('button', { onclick: renderBands }, 'Bands')),
     state.demo && h('p', { class: 'small dim' }, 'Demo with sample data. Nothing is sent to Hevy.'),
     h('div', { class: 'home' }, updates, routines, next),
-    footer());
+    footer(!state.demo && h('div', { class: 'row' }, h('button', { onclick: logOut }, 'Log out'), h('button', { class: 'danger', onclick: deleteData }, 'Delete my data'))));
 }
 
 function moveCard(m) {
@@ -470,10 +474,8 @@ function renderBands() {
           h('button', { class: 'grow', onclick: renderGuide }, 'How to write notes'),
           h('a', { class: 'btn', href: 'https://github.com/slantsh/stretch', target: '_blank', rel: 'noopener' }, 'GitHub')),
         !state.demo && [h('h2', {}, state.username), h('div', { class: 'row' },
-          h('button', { class: 'grow', onclick: () => run(async () => { await api('POST', '/api/logout', {}); boot(); }) }, 'Log out'),
-          h('button', { class: 'grow danger', onclick: () => confirmSheet('Delete your Stretch data?', 'This deletes your bands, combos and Hevy login. Your routines stay in Hevy. To fully disconnect, also remove Stretch in Hevy under “Apps and AI plugins”.', 'Delete', () => run(async () => {
-            await api('POST', '/api/delete-data', {}); renderLogin('Your Stretch data was deleted.');
-          })) }, 'Delete my data'))])));
+          h('button', { class: 'grow', onclick: logOut }, 'Log out'),
+          h('button', { class: 'grow danger', onclick: deleteData }, 'Delete my data'))])));
 }
 
 function home() { state.bands.length ? renderHome(true) : renderBands(); }
