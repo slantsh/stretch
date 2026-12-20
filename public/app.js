@@ -218,7 +218,6 @@ function renderHome(fresh) {
     if (!list.length) return [h('p', { class: 'empty' }, 'No routines yet. Create one in Hevy to add bands to it.')];
     return [h('div', { class: 'list' }, list.map(r => h('button', { class: 'item', onclick: () => renderRoutine(r) }, h('strong', { class: 'grow' }, r.title), chevron())))];
   });
-  routines.append(h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')));
   updates.classList.add('updates');
   // Only there when there's something to suggest, so it goes where it can't push the rest around.
   const next = h('section', { class: 'next' });
@@ -227,7 +226,9 @@ function renderHome(fresh) {
     if (found.length) next.replaceChildren(h('h2', {}, 'Ready to move up'), ...found.map(moveCard));
   });
   show(
-    h('div', { class: 'row' }, h('h1', { class: 'grow' }, 'Stretch'), h('button', { onclick: renderExercises }, 'Exercises'), h('button', { onclick: renderBands }, 'Bands')),
+    h('div', { class: 'row top' }, h('h1', {}, 'Stretch'),
+      h('button', { class: 'help', 'aria-label': 'How to write notes', title: 'How to write notes', onclick: renderGuide }, h('span', { class: 'phone' }, '?'), h('span', { class: 'computer' }, 'How to write notes')),
+      h('button', { class: 'push', onclick: renderExercises }, 'Exercises'), h('button', { onclick: renderBands }, 'Bands')),
     state.demo && h('p', { class: 'small dim' }, 'Demo with sample data. Nothing is sent to Hevy.'),
     h('div', { class: 'home' }, updates, routines, next),
     footer(accountButtons()));

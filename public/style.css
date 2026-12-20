@@ -51,6 +51,8 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .skeleton { height: 56px; background: var(--line); opacity: .5; animation: pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: .25; } }
 .empty { min-height: 56px; margin: 0; display: flex; align-items: center; color: var(--dim); }
+.top h1 { white-space: nowrap; } .push { margin-left: auto; }
+.help { min-width: 44px; } .help .phone { font-weight: 700; } .computer { display: none; }
 .back { width: 44px; padding: 0; flex: none; } svg { flex: none; }
 .updates .skeleton { height: 65px; } .updates .empty, .updates .item { min-height: 65px; } /* two lines of text */
 .tools { margin: 16px 0; }
@@ -76,7 +78,9 @@ footer .row { gap: 8px; flex: 1 0 auto; max-width: 100%; justify-content: flex-e
 .login { padding-top: 10vh; } .login img { width: 64px; margin-bottom: 16px; } .login h1 { font-size: 34px; }
 [hidden] { display: none !important; }
 
-@media (max-width: 350px) { h1 { font-size: 20px; } }
+@media (min-width: 560px) { .phone { display: none; } .computer { display: inline; } .help { margin-left: 8px; } }
+@media (max-width: 400px) { .top { gap: 8px; } .top button { padding: 8px 10px; } }
+@media (max-width: 350px) { h1 { font-size: 20px; } .top { gap: 6px; } .top button { padding: 8px 7px; } .top .help { min-width: 36px; } }
 
 /* Computers: the same screens, with things side by side where there's room. */
 @media (min-width: 900px) {
