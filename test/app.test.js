@@ -510,6 +510,32 @@ test('nothing but the workout list is fetched when every workout is settled', as
   assert.deepEqual(calls, ['GET /v1/workouts']);
 });
 
+test('routines are kept for a minute, but reloading, saving and errors get new ones', async t => {
+  const { app, calls, hevy } = setup();
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const asked = () => count(calls, 'GET /v1/routines');
+  await Promise.all([app.routines(true), app.next(true)]);
+  await app.routines();
+  assert.equal(asked(), 1, 'opening the home page asks once, and going back not at all');
+  now += 5000;
+  await app.routines(true);
+  assert.equal(asked(), 2, 'reloading the page');
+  now += 61_000;
+  const [r] = (await app.routines()).routines;
+  assert.equal(asked(), 3, 'after a minute');
+  await app.saveRoutine({ routineId: r.id, updatedAt: r.updatedAt, changes: { 1: [picks(red), picks(red)] } });
+  assert.equal(comboLabel((await app.routines()).routines[0].exercises[1].sets[0].bands), 'Red');
+  assert.equal(asked(), 4, 'after saving');
+
+  now += 61_000;
+  const real = hevy.routines;
+  hevy.routines = async () => { throw new HevyError('down'); };
+  await assert.rejects(app.routines(), /down/);
+  hevy.routines = real;
+  assert.equal((await app.routines()).routines.length, 1, 'an error is not kept');
+});
+
 test('only people who turned it on are checked', () => {
   const store = openStore(':memory:', 'secret');
   const a = userStore('a', store), b = userStore('b', store);

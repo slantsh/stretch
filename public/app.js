@@ -17,6 +17,19 @@ function h(tag, props = {}, ...kids) {
 }
 const show = (...kids) => { view.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); scrollTo(0, 0); };
 
+/** Drawn instead of typed, so arrows are the same size and weight on every device. */
+function icon(path, size = 22) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(svg.namespaceURI, 'path');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  p.setAttribute('d', path);
+  svg.append(p);
+  return svg;
+}
+const chevron = () => icon('M9 5l7 7-7 7', 18);
+const backButton = onclick => h('button', { class: 'back', 'aria-label': 'Back', onclick }, icon('M20 12H4M11 5l-7 7 7 7'));
+/** Grey boxes the size of what's loading, so the page doesn't jump when it arrives. */
+const skeleton = count => h('div', { class: 'list', role: 'status', 'aria-label': 'Loading' }, Array.from({ length: count }, () => h('div', { class: 'skeleton' })));
+
 let state = null;
 
 class ApiError extends Error { constructor(m, status) { super(m); this.status = status; } }
@@ -170,38 +183,49 @@ function renderGuide() {
 }
 
 // ---- home ----
-function renderHome() {
-  const autoText = () => (state.lastAuto ? `${state.lastAuto.title}, ${day(state.lastAuto.start)}: weights updated from your notes.` : '');
-  const auto = h('p', {}, autoText()), notes = h('div'), next = h('div'), list = h('div', { class: 'list' }, h('p', { class: 'dim' }, 'Loading…'));
+let seenRoutines = 3; // how many placeholders to show next time
+
+/** `fresh` skips the minute-old copy of the routines, for when the page was just opened. */
+function renderHome(fresh) {
+  const query = fresh === true ? '?fresh' : '';
+  const section = (title, count, load) => {
+    const body = h('div', {}, skeleton(count));
+    const fill = () => run(async () => {
+      try { body.replaceChildren(...await load()); } catch (e) {
+        body.replaceChildren(h('button', { onclick: () => { body.replaceChildren(skeleton(count)); fill(); } }, 'Try again'));
+        throw e;
+      }
+    });
+    fill();
+    return h('section', {}, h('h2', {}, title), body);
+  };
+  const updates = section('Workouts to update', 1, async () => {
+    const { workouts } = await api('GET', '/api/review');
+    state.lastAuto = (await api('GET', '/api/state')).lastAuto;
+    const last = state.lastAuto && `${state.lastAuto.title}, ${day(state.lastAuto.start)} was updated from your notes.`;
+    if (!workouts.length) return [h('p', { class: 'empty' }, last ? `Nothing to update. ${last}` : 'Nothing to update.')];
+    return [h('div', { class: 'list' }, workouts.map(w =>
+      h('button', { class: 'item', onclick: () => renderWorkout(w) }, h('span', { class: 'grow' }, h('strong', {}, w.title), w.why && h('br'), w.why), day(w.start), chevron())))];
+  });
+  const routines = section('Routines', seenRoutines, async () => {
+    const list = (await api('GET', `/api/routines${query}`)).routines;
+    seenRoutines = Math.min(8, Math.max(1, list.length));
+    if (!list.length) return [h('p', { class: 'empty' }, 'No routines yet. Create one in Hevy to add bands to it.')];
+    return [h('div', { class: 'list' }, list.map(r => h('button', { class: 'item', onclick: () => renderRoutine(r) }, h('strong', { class: 'grow' }, r.title), chevron())))];
+  });
+  routines.append(h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')));
+  updates.classList.add('updates');
+  // Only there when there's something to suggest, so it goes where it can't push the rest around.
+  const next = h('section', { class: 'next' });
+  run(async () => {
+    const found = (await api('GET', `/api/next${query}`)).next;
+    if (found.length) next.replaceChildren(h('h2', {}, 'Ready to move up'), ...found.map(moveCard));
+  });
   show(
     h('div', { class: 'row' }, h('h1', { class: 'grow' }, 'Stretch'), h('button', { onclick: renderExercises }, 'Exercises'), h('button', { onclick: renderBands }, 'Bands')),
     state.demo && h('p', { class: 'small dim' }, 'Demo with sample data. Nothing is sent to Hevy.'),
-    auto,
-    h('div', { class: 'cols' }, h('div', { class: 'updates' }, notes, next),
-      h('div', {}, h('h2', {}, 'Routines'), list, h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')))),
+    h('div', { class: 'home' }, updates, routines, next),
     footer());
-
-  run(async () => {
-    try {
-      const { routines } = await api('GET', '/api/routines');
-      list.replaceChildren(...(routines.length ? routines.map(r => h('button', { class: 'item', onclick: () => renderRoutine(r) }, h('strong', { class: 'grow' }, r.title), '›'))
-        : [h('p', {}, 'Create a routine in Hevy, then come back to add bands.')]));
-    } catch (e) {
-      list.replaceChildren(h('button', { onclick: renderHome }, 'Try again'));
-      throw e;
-    }
-  });
-  run(async () => {
-    const { workouts } = await api('GET', '/api/review');
-    if (workouts.length) notes.replaceChildren(h('h2', {}, 'Workouts to update'), h('div', { class: 'list' }, workouts.map(w =>
-      h('button', { class: 'item', onclick: () => renderWorkout(w) }, h('span', { class: 'grow' }, h('strong', {}, w.title), w.why && h('br'), w.why), day(w.start), '›'))));
-    const last = (await api('GET', '/api/state')).lastAuto;
-    if (last && last.at !== state.lastAuto?.at) { state.lastAuto = last; auto.textContent = autoText(); }
-  });
-  run(async () => {
-    const found = (await api('GET', '/api/next')).next;
-    if (found.length) next.replaceChildren(h('h2', {}, 'Ready to move up'), ...found.map(moveCard));
-  });
 }
 
 function moveCard(m) {
@@ -264,7 +288,7 @@ function renderWorkout(w) {
     draw();
     return el;
   };
-  show(h('div', { class: 'row' }, h('button', { class: 'plain', 'aria-label': 'Back', onclick: renderHome }, '‹'), h('h1', { class: 'grow' }, w.title),
+  show(h('div', { class: 'row' }, backButton(renderHome), h('h1', { class: 'grow' }, w.title),
       h('button', { onclick: async e => { if (await run(() => api('POST', '/api/workouts/ignore', { workoutId: w.id, updatedAt: w.updatedAt }), e.currentTarget)) renderHome(); } }, 'Ignore')),
     h('div', { class: 'cards' }, w.exercises.map(card)),
     h('h2', {}, 'Who can see this workout?'),
@@ -304,7 +328,7 @@ function renderRoutine(r) {
       }));
     return el;
   };
-  show(h('div', { class: 'row' }, h('button', { class: 'plain', 'aria-label': 'Back', onclick: leave }, '‹'), h('h1', { class: 'grow' }, r.title), save),
+  show(h('div', { class: 'row' }, backButton(leave), h('h1', { class: 'grow' }, r.title), save),
     h('div', { class: 'cards' }, r.exercises.map(card)));
 }
 
@@ -330,8 +354,12 @@ function pickBands(start, many, apply) {
 
 // ---- exercises ----
 function renderExercises() {
-  const picked = new Set(), list = h('div', { class: 'groups' }, h('p', { class: 'dim' }, 'Loading…'));
+  const picked = new Set(), list = h('div', { class: 'groups' }, ...[4, 2, 3, 4, 3].map(n => h('section', {}, skeleton(n))));
   let exercises = [], room = null;
+  const muscles = new Set(); // shown muscles; empty means all
+  let hideAdded = false;
+  const shown = () => exercises.filter(x => (!muscles.size || muscles.has(x.muscle)) && !(hideAdded && x.added));
+  const name = m => (m[0].toUpperCase() + m.slice(1)).replace('_', ' ');
   const message = h('p', { role: 'alert', hidden: true });
   const say = text => { message.textContent = text; message.hidden = !text; };
   const add = h('button', { class: 'primary wide', disabled: true, onclick: async () => {
@@ -343,32 +371,52 @@ function renderExercises() {
       say(error ? `Added ${added.length}. ${error}` : `Added ${added.length} to Hevy${state.demo ? ' (demo)' : ''}. If the Hevy app doesn't show ${added.length === 1 ? 'it' : 'them'}, force stop Hevy and open it again.`);
     }, add);
     draw();
-  } });
-  const all = h('button', { onclick: () => {
-    const left = exercises.filter(x => !x.added), clear = picked.size === left.length;
+  } }, 'Add to Hevy');
+  const all = h('button', { class: 'grow', disabled: true, onclick: () => {
+    const left = shown().filter(x => !x.added), clear = left.every(x => picked.has(x.key));
     for (const x of left) clear ? picked.delete(x.key) : picked.add(x.key);
     draw();
-  } });
+  } }, 'Select all');
+  const filter = h('button', { class: 'grow', disabled: true, onclick: () => {
+    const toggle = (label, on, change) => {
+      const b = h('button', { 'aria-pressed': String(on), onclick: () => { change(); b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); draw(); } }, label);
+      return b;
+    };
+    openSheet(h('h3', {}, 'Muscles'),
+      h('div', { class: 'options' }, [...new Set(exercises.map(x => x.muscle))].sort().map(m => toggle(name(m), muscles.has(m), () => { muscles.has(m) ? muscles.delete(m) : muscles.add(m); }))),
+      h('div', { class: 'options' }, toggle('Hide ones already in Hevy', hideAdded, () => { hideAdded = !hideAdded; })),
+      h('div', { class: 'row' },
+        h('button', { class: 'grow', onclick: () => { muscles.clear(); hideAdded = false; draw(); closeSheet(); } }, 'Clear'),
+        h('button', { class: 'grow primary', onclick: closeSheet }, 'Show')));
+  } }, 'Filter');
   function draw() {
-    const left = exercises.filter(x => !x.added);
+    const visible = shown(), left = visible.filter(x => !x.added), filters = muscles.size + hideAdded;
+    filter.textContent = filters ? `Filter (${filters})` : 'Filter';
+    filter.disabled = !exercises.length;
     add.textContent = picked.size ? `Add ${picked.size} to Hevy` : 'Add to Hevy';
     const over = room != null && picked.size > room;
     add.disabled = !picked.size || over;
     if (over) say(room ? `Free Hevy accounts can have 7 custom exercises, so you have room for ${room} more.` : 'Your free Hevy account already has its 7 custom exercises. Delete one in Hevy or get Hevy Pro to add more.');
     else if (/^(Free|Your free)/.test(message.textContent)) say('');
-    all.textContent = left.length && picked.size === left.length ? 'Clear' : 'Select all';
+    all.textContent = left.length && left.every(x => picked.has(x.key)) ? 'Unselect all' : 'Select all';
     all.disabled = !left.length;
-    const muscles = [...new Set(exercises.map(x => x.muscle))].sort();
-    list.replaceChildren(...muscles.map(m => h('section', {},
-      h('h2', {}, (m[0].toUpperCase() + m.slice(1)).replace('_', ' ')),
-      h('div', { class: 'list' }, exercises.filter(x => x.muscle === m).map(x => h('button', {
+    if (!visible.length) return list.replaceChildren(h('p', {}, 'No exercises match.'));
+    list.replaceChildren(...[...new Set(visible.map(x => x.muscle))].sort().map(m => h('section', {},
+      h('h2', {}, name(m)),
+      h('div', { class: 'list' }, visible.filter(x => x.muscle === m).map(x => h('button', {
         id: `x-${x.key}`, class: 'item', disabled: x.added, 'aria-pressed': x.added ? null : String(picked.has(x.key)),
         onclick: () => { picked.has(x.key) ? picked.delete(x.key) : picked.add(x.key); draw(); $(`x-${x.key}`).focus({ preventScroll: true }); },
       }, h('span', { class: 'grow' }, x.title), x.added ? 'In Hevy' : picked.has(x.key) ? '✓' : ''))))));
   }
-  show(h('div', { class: 'row' }, h('button', { class: 'plain', 'aria-label': 'Back', onclick: renderHome }, '‹'), h('h1', { class: 'grow' }, 'Band exercises'), all),
+  show(h('div', { class: 'row' }, backButton(renderHome), h('h1', { class: 'grow' }, 'Band exercises')),
+    h('div', { class: 'row tools' }, filter, all),
     list, h('div', { class: 'bar' }, message, add));
-  run(async () => { ({ exercises, room } = await api('GET', '/api/exercises')); draw(); });
+  run(async () => {
+    try { ({ exercises, room } = await api('GET', '/api/exercises')); draw(); } catch (e) {
+      list.replaceChildren(h('button', { onclick: renderExercises }, 'Try again'));
+      throw e;
+    }
+  });
 }
 
 // ---- bands & account ----
@@ -407,7 +455,7 @@ function renderBands() {
     if (await run(async () => { state.bands = (await api('PUT', '/api/bands', { bands: edit })).bands; }, e.currentTarget)) { if (first) renderGuide(); else { renderHome(); toast('Bands saved'); } }
   } }, 'Save bands'));
   show(
-    h('div', { class: 'row' }, !first && h('button', { class: 'plain', 'aria-label': 'Back', onclick: renderHome }, '‹'), h('h1', { class: 'grow' }, first ? 'Set up your bands' : 'Bands'), units),
+    h('div', { class: 'row' }, !first && backButton(renderHome), h('h1', { class: 'grow' }, first ? 'Set up your bands' : 'Bands'), units),
     first && h('p', {}, 'These weights are examples. Change them to match yours.'),
     h('div', { class: 'cols' },
       h('div', {},
@@ -428,7 +476,7 @@ function renderBands() {
           })) }, 'Delete my data'))])));
 }
 
-function home() { state.bands.length ? renderHome() : renderBands(); }
+function home() { state.bands.length ? renderHome(true) : renderBands(); }
 
 async function boot() {
   const result = new URLSearchParams(location.search).get('login');

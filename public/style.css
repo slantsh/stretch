@@ -48,6 +48,13 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .tab, .tab[aria-pressed=true] { border: 0; padding: 0; background: none; }
 .tab::before { content: ''; width: 100%; height: 6px; background: var(--line); }
 .tab:hover::before { background: var(--dim); } .tab[aria-pressed=true]::before { background: var(--text); }
+.skeleton { height: 56px; background: var(--line); opacity: .5; animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .25; } }
+.empty { min-height: 56px; margin: 0; display: flex; align-items: center; color: var(--dim); }
+.back { width: 44px; padding: 0; flex: none; } svg { flex: none; }
+.updates .skeleton { height: 65px; } .updates .empty, .updates .item { min-height: 65px; } /* two lines of text */
+.tools { margin: 16px 0; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 .move { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 12px 0; }
 .move b { display: block; font-size: 20px; } .move .stripes { margin-top: 6px; }
 dialog { background: var(--bg); color: var(--text); border: 1px solid var(--line); width: 100%; max-width: 560px; margin: auto auto 0; padding: 18px 16px max(18px, env(safe-area-inset-bottom)); max-height: 88dvh; }
@@ -73,9 +80,9 @@ footer { position: sticky; top: 100vh; padding-top: 32px; }
   main:has(> footer) { padding-bottom: 32px; }
   h1 { font-size: 30px; }
   .cols, .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-items: start; }
-  .updates:not(:has(h2)) { display: none; }
-  .updates:not(:has(h2)) + div { grid-column: 1 / -1; }
-  .updates:not(:has(h2)) + div .list { display: grid; grid-template-columns: 1fr 1fr; }
+  .home { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 48px; align-items: start; }
+  .home > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  .tools { max-width: 340px; }
   .split > p { grid-column: 1; align-self: start; }
   .split .demo { grid-column: 2; grid-row: 1 / span 2; }
   .split { grid-template-rows: auto 1fr; }
@@ -90,7 +97,6 @@ footer { position: sticky; top: 100vh; padding-top: 32px; }
   .bar { margin: 20px 0 0; padding: 12px 0; display: flex; align-items: center; justify-content: flex-end; gap: 24px; } .bar p { margin: 0; } .bar .primary { width: 280px; flex: none; }
   .bandrow { grid-template-columns: 44px 1fr 72px 80px 56px 40px; gap: 8px; }
   dialog { margin: auto; max-width: 480px; padding: 24px; }
-  .updates:not(:has(h2)) + div .wide { width: auto; }
 }
 @media (hover: hover) {
   button:not(:disabled):hover, .btn:hover { border-color: var(--text); }
