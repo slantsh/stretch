@@ -11,7 +11,7 @@ import { starters } from '../lib/starter-exercises.js';
 import { demoData, demoTransport } from '../lib/demo.js';
 import { Hevy, HevyError } from '../lib/hevy.js';
 import { openStore } from '../lib/store.js';
-import { createApp, norm } from '../lib/app.js';
+import { createApp, norm, remember } from '../lib/app.js';
 import { createOAuth, oauthTransport } from '../lib/oauth.js';
 
 function userStore(id = 'u1', store = openStore(':memory:', 'secret')) {
@@ -424,6 +424,14 @@ test('a maybe is flagged, and ignoring it puts the note back', async () => {
   assert.deepEqual(await app.autoUpdate(), []);
   assert.equal(count(calls, 'PUT /v1/workouts/W1'), puts);
   assert.equal(app.isFixing(), false);
+});
+
+test('remembered entries are capped, keeping the most recently used', () => {
+  const map = new Map();
+  for (const k of ['a', 'b', 'c']) remember(map, k, 1, 3);
+  remember(map, 'a', 2, 3);
+  remember(map, 'd', 1, 3);
+  assert.deepEqual([...map], [['c', 1], ['a', 2], ['d', 1]]);
 });
 
 test('only people who turned it on are checked', () => {
