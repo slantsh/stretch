@@ -82,7 +82,8 @@ function confirmSheet(title, text, yes, action) {
     h('button', { class: 'grow danger', onclick: () => { closeSheet(); action(); } }, yes)));
 }
 
-const footer = extra => h('footer', {}, h('a', { href: '/privacy' }, 'Privacy policy'), extra);
+const footer = extra => h('footer', {}, h('span', { class: 'links' }, h('a', { href: '/privacy' }, 'Privacy policy'),
+  h('a', { href: 'https://github.com/slantsh/stretch', target: '_blank', rel: 'noopener' }, 'GitHub')), extra);
 const logOut = () => run(async () => { await api('POST', '/api/logout', {}); boot(); });
 const deleteData = () => confirmSheet('Delete your Stretch data?', 'This deletes your bands, combos and Hevy login. Your routines stay in Hevy. To fully disconnect, also remove Stretch in Hevy under “Apps and AI plugins”.', 'Delete', () => run(async () => {
   await api('POST', '/api/delete-data', {}); renderLogin('Your Stretch data was deleted.');
@@ -472,9 +473,7 @@ function renderBands() {
       h('div', { class: 'settings' }, h('h2', {}, 'Update workouts automatically'), autos,
         h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.'),
         first && save,
-        !first && h('div', { class: 'row', style: { 'margin-top': '32px' } },
-          h('button', { class: 'grow', onclick: renderGuide }, 'How to write notes'),
-          h('a', { class: 'btn', href: 'https://github.com/slantsh/stretch', target: '_blank', rel: 'noopener' }, 'GitHub')))),
+        !first && h('button', { class: 'wide', style: { 'margin-top': '22px' }, onclick: renderGuide }, 'How to write notes'))),
     first && footer(accountButtons()));
 }
 

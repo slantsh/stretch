@@ -73,6 +73,7 @@ dialog::backdrop { background: #000a; }
 /* Sits at the bottom of the screen, or below the content when that's longer. */
 main:has(> footer) { min-height: 100dvh; padding-bottom: 24px; }
 footer { position: sticky; top: 100vh; padding-top: 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; min-height: 76px; }
+.links { display: flex; gap: 20px; }
 footer .row { gap: 8px; flex: 1 0 auto; max-width: 100%; justify-content: flex-end; }
 .user { margin-right: auto; min-width: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } footer button { padding: 8px 10px; flex: none; white-space: nowrap; }
 .login { padding-top: 10vh; } .login img { width: 64px; margin-bottom: 16px; } .login h1 { font-size: 34px; }
