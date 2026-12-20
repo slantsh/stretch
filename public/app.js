@@ -71,13 +71,18 @@ function confirmSheet(title, text, yes, action) {
 
 // ---- login ----
 function renderLogin(message) {
-  show(h('div', { class: 'login' },
+  // There's room beside the text on a computer, so show what it does with example bands.
+  state = { unit: 'lb', bands: sampleBands() };
+  const demo = matchMedia('(min-width: 900px)').matches && createDemo();
+  show(h('div', { class: 'login split' }, h('div', {},
     h('img', { src: '/icon.svg', alt: '' }), h('h1', {}, 'Write your bands in Hevy notes. Get the real weight.'),
     message && h('p', { role: 'alert' }, message),
     h('p', { style: { margin: '24px 0' } }, h('a', { class: 'btn primary wide', href: '/login' }, 'Log in with Hevy')),
     h('p', { class: 'small dim' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
     h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.'),
-    h('p', {}, h('a', { href: '/privacy' }, 'Privacy policy'))));
+    h('p', {}, h('a', { href: '/privacy' }, 'Privacy policy'))),
+    demo && h('div', { class: 'demo' }, demo.title, demo.stage, demo.tabs)));
+  if (demo) demo.play(0, true);
 }
 
 // ---- how it works ----
@@ -98,7 +103,8 @@ function examples() {
   ];
 }
 
-function renderGuide() {
+/** The animated example. `play(0, true)` runs through every scene once. */
+function createDemo() {
   const scenes = examples(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const title = h('h2', { 'aria-live': 'polite' }), note = h('div', { class: 'typed' }), step = h('p', { class: 'step' }), sets = h('div');
   const stage = h('div', { class: 'card', role: 'img' }, note, step, sets);
@@ -112,7 +118,7 @@ function renderGuide() {
     title.textContent = scene.title;
     stage.setAttribute('aria-label', `Note: ${(scene.flagged ?? scene.lines).join(', then ')}. ${scene.saved ? 'After the workout is saved' : 'After the workout is finished'}: ${scene.sets.map((s, i) => `Set ${i + 1}: ${s ? `${comboLabel(s)}, ${fmt(comboKg(s))}` : 'not updated'}`).join('. ')}.`);
     const cells = scene.sets.map(() => h('div', { class: 'weight' }, '–'));
-    sets.replaceChildren(...cells.map((c, i) => h('div', { class: 'set' }, h('span', { class: 'dim' }, String(i + 1)), h('span', {}, '12 reps'), c)));
+    sets.replaceChildren(...cells.map((c, i) => h('div', { class: 'set example' }, h('span', {}, `Set ${i + 1}`), c)));
     step.className = 'step';
     step.textContent = scene.saved ? 'Editing the workout in Hevy' : 'Logging the workout in Hevy';
     note.textContent = scene.before ?? '';
@@ -147,13 +153,19 @@ function renderGuide() {
     if (!stopped()) play(index + 1, true);
   }
 
-  const tabs = scenes.map((s, i) => h('button', { class: 'grow', 'aria-label': s.title, onclick: () => play(i, false) }, String(i + 1)));
-  show(h('h1', {}, 'Write your bands in the note'),
-    h('p', {}, 'Do this in Hevy each time you log a resistance band exercise. Your last note shows in grey to remind you.'),
-    h('p', {}, 'Weights change after you ', h('strong', {}, 'finish'), ' the workout, or edit it later and ', h('strong', {}, 'save'), '.'),
-    title, stage, h('div', { class: 'row' }, tabs),
-    h('p', {}, h('button', { class: 'primary wide', onclick: () => { playing++; renderHome(); } }, 'Got it')));
-  play(0, true);
+  const tabs = scenes.map((s, i) => h('button', { class: 'tab grow', 'aria-label': s.title, title: s.title, onclick: () => play(i, false) }));
+  return { title, stage, tabs: h('div', { class: 'row' }, tabs), play, stop: () => { playing++; } };
+}
+
+function renderGuide() {
+  const demo = createDemo();
+  show(h('div', { class: 'split' },
+    h('div', {}, h('h1', {}, 'Write your bands in the note'),
+      h('p', {}, 'Do this in Hevy each time you log a resistance band exercise. Your last note shows in grey to remind you.'),
+      h('p', {}, 'Weights change after you ', h('strong', {}, 'finish'), ' the workout, or edit it later and ', h('strong', {}, 'save'), '.')),
+    h('div', { class: 'demo' }, demo.title, demo.stage, demo.tabs),
+    h('p', {}, h('button', { class: 'primary wide', onclick: () => { demo.stop(); renderHome(); } }, 'Got it'))));
+  demo.play(0, true);
 }
 
 // ---- home ----
@@ -164,8 +176,8 @@ function renderHome() {
     h('div', { class: 'row' }, h('h1', { class: 'grow' }, 'Stretch'), h('button', { onclick: renderExercises }, 'Exercises'), h('button', { onclick: renderBands }, 'Bands')),
     state.demo && h('p', { class: 'small dim' }, 'Demo with sample data. Nothing is sent to Hevy.'),
     auto,
-    notes, next, h('h2', {}, 'Routines'), list,
-    h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')),
+    h('div', { class: 'cols' }, h('div', { class: 'updates' }, notes, next),
+      h('div', {}, h('h2', {}, 'Routines'), list, h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')))),
     h('p', { style: { 'margin-top': '32px' } }, h('a', { href: '/privacy' }, 'Privacy policy')));
 
   run(async () => {
@@ -253,11 +265,11 @@ function renderWorkout(w) {
   };
   show(h('div', { class: 'row' }, h('button', { class: 'plain', 'aria-label': 'Back', onclick: renderHome }, '‹'), h('h1', { class: 'grow' }, w.title),
       h('button', { onclick: async e => { if (await run(() => api('POST', '/api/workouts/ignore', { workoutId: w.id, updatedAt: w.updatedAt }), e.currentTarget)) renderHome(); } }, 'Ignore')),
-    w.exercises.map(card),
+    h('div', { class: 'cards' }, w.exercises.map(card)),
     h('h2', {}, 'Who can see this workout?'),
     h('p', {}, "Hevy doesn't tell Stretch, and updating sets it again. Shared can show as Followers in Hevy."),
-    h('div', { class: 'row' }, who),
-    h('p', {}, save));
+    h('div', { class: 'row narrow' }, who),
+    h('p', { class: 'narrow' }, save));
 }
 
 // ---- routine ----
@@ -292,7 +304,7 @@ function renderRoutine(r) {
     return el;
   };
   show(h('div', { class: 'row' }, h('button', { class: 'plain', 'aria-label': 'Back', onclick: leave }, '‹'), h('h1', { class: 'grow' }, r.title), save),
-    r.exercises.map(card));
+    h('div', { class: 'cards' }, r.exercises.map(card)));
 }
 
 function pickBands(start, many, apply) {
@@ -317,7 +329,7 @@ function pickBands(start, many, apply) {
 
 // ---- exercises ----
 function renderExercises() {
-  const picked = new Set(), list = h('div', {}, h('p', { class: 'dim' }, 'Loading…'));
+  const picked = new Set(), list = h('div', { class: 'groups' }, h('p', { class: 'dim' }, 'Loading…'));
   let exercises = [], room = null;
   const message = h('p', { role: 'alert', hidden: true });
   const say = text => { message.textContent = text; message.hidden = !text; };
@@ -346,13 +358,12 @@ function renderExercises() {
     all.textContent = left.length && picked.size === left.length ? 'Clear' : 'Select all';
     all.disabled = !left.length;
     const muscles = [...new Set(exercises.map(x => x.muscle))].sort();
-    list.replaceChildren(...muscles.flatMap(m => [
+    list.replaceChildren(...muscles.map(m => h('section', {},
       h('h2', {}, (m[0].toUpperCase() + m.slice(1)).replace('_', ' ')),
       h('div', { class: 'list' }, exercises.filter(x => x.muscle === m).map(x => h('button', {
         id: `x-${x.key}`, class: 'item', disabled: x.added, 'aria-pressed': x.added ? null : String(picked.has(x.key)),
         onclick: () => { picked.has(x.key) ? picked.delete(x.key) : picked.add(x.key); draw(); $(`x-${x.key}`).focus({ preventScroll: true }); },
-      }, h('span', { class: 'grow' }, x.title), x.added ? 'In Hevy' : picked.has(x.key) ? '✓' : ''))),
-    ]));
+      }, h('span', { class: 'grow' }, x.title), x.added ? 'In Hevy' : picked.has(x.key) ? '✓' : ''))))));
   }
   show(h('div', { class: 'row' }, h('button', { class: 'plain', 'aria-label': 'Back', onclick: renderHome }, '‹'), h('h1', { class: 'grow' }, 'Band exercises'), all),
     list, h('div', { class: 'bar' }, message, add));
@@ -363,9 +374,11 @@ function renderExercises() {
 const SAMPLE = [['Yellow', '#f2c230', 10, 'y'], ['Red', '#e5484d', 20, 'r'], ['Green', '#3aa675', 30, 'g'], ['Blue', '#3b82f6', 40, 'b'], ['Black', '#2b2b2b', 50, 'blk']];
 const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 
+const sampleBands = () => SAMPLE.map(([name, color, lb, short]) => ({ id: uid(), name, short, color, weightKg: lb * LB, qty: 1 }));
+
 function renderBands() {
   const first = !state.bands.length;
-  const edit = first ? SAMPLE.map(([name, color, lb, short]) => ({ id: uid(), name, short, color, weightKg: lb * LB, qty: 1 })) : state.bands.map(b => ({ ...b }));
+  const edit = first ? sampleBands() : state.bands.map(b => ({ ...b }));
   const rows = h('div');
   const draw = () => rows.replaceChildren(...edit.map((b, i) => h('div', { class: 'bandrow' },
     h('input', { type: 'color', value: b.color, 'aria-label': `Color of band ${i + 1}`, oninput: e => { b.color = e.target.value; } }),
@@ -389,27 +402,29 @@ function renderBands() {
     return h('div', { class: 'row' }, all);
   };
   const autos = choices([['Off', null], ['Shared', 'public'], ['Private', 'private']], state.auto, async v => { state.auto = (await api('PUT', '/api/auto', { visibility: v })).auto; });
+  const save = h('p', {}, h('button', { class: 'primary wide', onclick: async e => {
+    if (await run(async () => { state.bands = (await api('PUT', '/api/bands', { bands: edit })).bands; }, e.currentTarget)) { if (first) renderGuide(); else { renderHome(); toast('Bands saved'); } }
+  } }, 'Save bands'));
   show(
     h('div', { class: 'row' }, !first && h('button', { class: 'plain', 'aria-label': 'Back', onclick: renderHome }, '‹'), h('h1', { class: 'grow' }, first ? 'Set up your bands' : 'Bands'), units),
     first && h('p', {}, 'These weights are examples. Change them to match yours.'),
-    h('div', { class: 'bandrow bandhead' }, h('span', {}, 'Color'), h('span', {}, 'Name'), h('span', {}, 'Short'), head, h('span', {}, 'Own')),
-    rows,
-    h('button', { class: 'wide', onclick: () => { edit.push({ id: uid(), name: '', color: '#a3a3a3', weightKg: null, qty: 1 }); draw(); } }, 'Add a band'),
-    first && [h('h2', {}, 'Update workouts automatically'), autos,
-      h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.')],
-    h('p', {}, h('button', { class: 'primary wide', onclick: async e => {
-      if (await run(async () => { state.bands = (await api('PUT', '/api/bands', { bands: edit })).bands; }, e.currentTarget)) { if (first) renderGuide(); else { renderHome(); toast('Bands saved'); } }
-    } }, 'Save bands')),
-    !first && [h('h2', {}, 'Update workouts automatically'), autos,
-      h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.')],
-    !first && h('div', { class: 'row', style: { 'margin-top': '32px' } },
-      h('button', { class: 'grow', onclick: renderGuide }, 'How to write notes'),
-      h('a', { class: 'btn', href: 'https://github.com/slantsh/stretch', target: '_blank', rel: 'noopener' }, 'GitHub')),
-    !state.demo && [h('h2', {}, state.username), h('div', { class: 'row' },
-      h('button', { class: 'grow', onclick: () => run(async () => { await api('POST', '/api/logout', {}); boot(); }) }, 'Log out'),
-      h('button', { class: 'grow danger', onclick: () => confirmSheet('Delete your Stretch data?', 'This deletes your bands, combos and Hevy login. Your routines stay in Hevy. To fully disconnect, also remove Stretch in Hevy under “Apps and AI plugins”.', 'Delete', () => run(async () => {
-        await api('POST', '/api/delete-data', {}); renderLogin('Your Stretch data was deleted.');
-      })) }, 'Delete my data'))]);
+    h('div', { class: 'cols' },
+      h('div', {},
+        h('div', { class: 'bandrow bandhead' }, h('span', {}, 'Color'), h('span', {}, 'Name'), h('span', {}, 'Short'), head, h('span', {}, 'Own')),
+        rows,
+        h('button', { class: 'wide', onclick: () => { edit.push({ id: uid(), name: '', color: '#a3a3a3', weightKg: null, qty: 1 }); draw(); } }, 'Add a band'),
+        !first && save),
+      h('div', { class: 'settings' }, h('h2', {}, 'Update workouts automatically'), autos,
+        h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.'),
+        first && save,
+        !first && h('div', { class: 'row', style: { 'margin-top': '32px' } },
+          h('button', { class: 'grow', onclick: renderGuide }, 'How to write notes'),
+          h('a', { class: 'btn', href: 'https://github.com/slantsh/stretch', target: '_blank', rel: 'noopener' }, 'GitHub')),
+        !state.demo && [h('h2', {}, state.username), h('div', { class: 'row' },
+          h('button', { class: 'grow', onclick: () => run(async () => { await api('POST', '/api/logout', {}); boot(); }) }, 'Log out'),
+          h('button', { class: 'grow danger', onclick: () => confirmSheet('Delete your Stretch data?', 'This deletes your bands, combos and Hevy login. Your routines stay in Hevy. To fully disconnect, also remove Stretch in Hevy under “Apps and AI plugins”.', 'Delete', () => run(async () => {
+            await api('POST', '/api/delete-data', {}); renderLogin('Your Stretch data was deleted.');
+          })) }, 'Delete my data'))])));
 }
 
 function home() { state.bands.length ? renderHome() : renderBands(); }
