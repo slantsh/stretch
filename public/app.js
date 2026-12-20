@@ -148,8 +148,8 @@ function renderGuide() {
 
   const tabs = scenes.map((s, i) => h('button', { class: 'grow', 'aria-label': s.title, onclick: () => play(i, false) }, String(i + 1)));
   show(h('h1', {}, 'Write your bands in the note'),
-    h('p', {}, 'In Hevy, add a note to a resistance band exercise.'),
-    h('p', {}, 'Weights change only after you ', h('strong', {}, 'finish'), ' the workout, not while you log it. If you edit it later, ', h('strong', {}, 'save'), ' it in Hevy and they change again.'),
+    h('p', {}, 'Do this in Hevy each time you log a resistance band exercise. Your last note shows in grey to remind you.'),
+    h('p', {}, 'Weights change after you ', h('strong', {}, 'finish'), ' the workout, or edit it later and ', h('strong', {}, 'save'), '.'),
     title, stage, h('div', { class: 'row' }, tabs),
     h('p', {}, h('button', { class: 'primary wide', onclick: () => { playing++; renderHome(); } }, 'Got it')));
   play(0, true);
