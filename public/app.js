@@ -72,11 +72,12 @@ function confirmSheet(title, text, yes, action) {
 // ---- login ----
 function renderLogin(message) {
   show(h('div', { class: 'login' },
-    h('img', { src: '/icon.svg', alt: '' }), h('h1', {}, 'Resistance bands for your Hevy routines'),
+    h('img', { src: '/icon.svg', alt: '' }), h('h1', {}, 'Write your bands in Hevy notes. Get the real weight.'),
     message && h('p', { role: 'alert' }, message),
     h('p', { style: { margin: '24px 0' } }, h('a', { class: 'btn primary wide', href: '/login' }, 'Log in with Hevy')),
     h('p', { class: 'small dim' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
-    h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy. ', h('a', { href: '/privacy' }, 'Privacy'))));
+    h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.'),
+    h('p', {}, h('a', { href: '/privacy' }, 'Privacy policy'))));
 }
 
 // ---- how it works ----
@@ -164,7 +165,8 @@ function renderHome() {
     state.demo && h('p', { class: 'small dim' }, 'Demo with sample data. Nothing is sent to Hevy.'),
     auto,
     notes, next, h('h2', {}, 'Routines'), list,
-    h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')));
+    h('p', {}, h('button', { class: 'wide', onclick: renderGuide }, 'How to write notes')),
+    h('p', { style: { 'margin-top': '32px' } }, h('a', { href: '/privacy' }, 'Privacy policy')));
 
   run(async () => {
     try {

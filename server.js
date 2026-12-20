@@ -157,7 +157,7 @@ const server = createServer(async (req, res) => {
       if (!route) return reply(404, 'application/json', '{"error":"Not found"}');
       return reply(200, 'application/json', JSON.stringify(await route(appFor(userId), url, body)));
     }
-    const file = { '/': 'index.html', '/privacy': 'privacy.html' }[url.pathname] ?? url.pathname.slice(1);
+    const file = /^\/privacy\/?$/i.test(url.pathname) ? 'privacy.html' : url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     if (req.method !== 'GET' || !FILES.has(file)) return reply(404, 'text/plain', 'Not found');
     const content = await readFile(join(root, 'public', file));
     reply(200, MIME[extname(file)], file === 'privacy.html' ? content.toString().replaceAll('{{contact}}', contact) : content);
