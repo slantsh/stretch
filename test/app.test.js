@@ -77,6 +77,12 @@ test('saving bands changes only the weights and the band note', () => {
   assert.equal(toHevyExercise(e, 'distance_duration', [[use(red)], []]).sets[0].weight_kg, 1);
 });
 
+test('sets without a rep target leave the rep range out, because Hevy rejects an empty one', () => {
+  const send = rep_range => toHevyExercise({ exercise_template_id: 'D1', pinned_notes: [], sets: [{ type: 'normal', weight_kg: 1, reps: null, rep_range }] }, 'weight_reps', [[use(red)]]).sets[0];
+  for (const empty of [null, undefined, { start: null, end: null }]) assert.equal('rep_range' in send(empty), false);
+  assert.deepEqual(send({ start: 8, end: 12 }).rep_range, { start: 8, end: 12 });
+});
+
 test('invalid bands are rejected', () => {
   assert.throws(() => cleanBands([{ id: 'a', name: 'Red', color: 'red', weightKg: 1, qty: 1 }]), /color/);
   assert.throws(() => cleanBands([{ id: 'a', name: 'Red', color: '#ff0000', weightKg: 0, qty: 1 }]), /weight/);
@@ -126,6 +132,7 @@ test('a weight changed in Hevy drops its combo', async () => {
   const { app, hevy } = setup();
   const r = await hevy.routine('R1');
   r.exercises[0].sets[1].weight_kg = 50;
+  for (const e of r.exercises) for (const x of e.sets) if (!x.rep_range) delete x.rep_range;
   await hevy.updateRoutine('R1', { title: r.title, exercises: r.exercises });
   const sets = (await app.routines()).routines[0].exercises[0].sets;
   assert.deepEqual(sets.map(s => s.bands.length), [2, 0, 2]);
