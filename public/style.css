@@ -31,7 +31,9 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .bandrow input { padding: 8px 6px; } .bandrow input[type=color] { padding: 4px; } .bandrow button { padding: 0; }
 .bandhead { font-size: 13px; color: var(--dim); margin: 18px 0 4px; }
 .set { display: grid; grid-template-columns: 28px 1fr 1.6fr; gap: 10px; align-items: center; margin-top: 8px; }
-.set.example { grid-template-columns: 1fr 1.4fr; }
+.set.example { grid-template-columns: 64px 1fr; }
+.where { margin: 0 0 8px; font-size: 14px; color: var(--dim); }
+.control { width: 44px; padding: 0; flex: none; border-color: transparent; background: none; }
 .weight { flex-direction: column; gap: 5px; line-height: 1.15; }
 .stripes { display: flex; width: 100%; max-width: 130px; height: 8px; gap: 2px; } .stripes i { flex: 1; border: 1px solid #8888; }
 .note { white-space: pre-line; border-left: 3px solid var(--line); padding-left: 10px; }
@@ -40,7 +42,7 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .typed.flagged { box-shadow: inset 4px 0 var(--bad); }
 .step { margin: 10px 0 2px; color: var(--dim); } .step.done { color: var(--text); font-weight: 650; }
 .set div.weight { display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1px solid var(--line); }
-.filled .stripes i { animation: stretch .45s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: left; }
+.filled .stripes i { animation: stretch .6s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: left; }
 @keyframes caret { to { opacity: 0; } }
 @keyframes stretch { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; } }
@@ -76,7 +78,7 @@ footer { position: sticky; top: 100vh; padding-top: 32px; display: flex; align-i
 .links { display: flex; gap: 20px; }
 footer .row { gap: 8px; flex: 1 0 auto; max-width: 100%; justify-content: flex-end; }
 .user { margin-right: auto; min-width: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } footer button { padding: 8px 10px; flex: none; white-space: nowrap; }
-.login { padding-top: 10vh; } .login img { width: 64px; margin-bottom: 16px; } .login h1 { font-size: 34px; }
+.login { padding-top: 6vh; } .login .demo { margin-top: 36px; } .login img { width: 64px; margin-bottom: 16px; } .login h1 { font-size: 34px; }
 [hidden] { display: none !important; }
 
 @media (min-width: 560px) { .phone { display: none; } .computer { display: inline; } .help { margin-left: 8px; } }
@@ -103,7 +105,10 @@ footer .row { gap: 8px; flex: 1 0 auto; max-width: 100%; justify-content: flex-e
   .groups section { break-inside: avoid; padding-top: 20px; } .groups h2 { margin-top: 0; }
   .settings > h2:first-child { margin-top: 16px; }
   .narrow { max-width: 420px; }
-  .login { padding-top: 12vh; align-items: center; } .login h1 { font-size: 44px; } .login .btn { max-width: 320px; }
+  /* Staggered: the example sits high, the text is centered beside it and always starts lower. */
+  .login { padding-top: 0; min-height: calc(100dvh - 140px); grid-template-rows: 1fr; }
+  .login > :first-child { align-self: center; padding-top: 40px; }
+  .login .demo { grid-row: 1; margin-top: max(0px, 28vh - 163px); } .login h1 { font-size: 44px; } .login .btn { max-width: 320px; }
   .bar { margin: 20px 0 0; padding: 12px 0; display: flex; align-items: center; justify-content: flex-end; gap: 24px; } .bar p { margin: 0; } .bar .primary { width: 280px; flex: none; }
   .bandrow { grid-template-columns: 44px 1fr 72px 80px 56px 40px; gap: 8px; }
   dialog { margin: auto; max-width: 480px; padding: 24px; }

@@ -92,17 +92,17 @@ const accountButtons = () => !state.demo && h('div', { class: 'row' }, h('span',
 
 // ---- login ----
 function renderLogin(message) {
-  // There's room beside the text on a computer, so show what it does with example bands.
-  state = { unit: 'lb', bands: sampleBands() };
-  const demo = matchMedia('(min-width: 900px)').matches && createDemo();
+  state = { unit: 'lb', bands: sampleBands() }; // for the example
+  const demo = createDemo({ loop: true });
   show(h('div', { class: 'login split' }, h('div', {},
-    h('img', { src: '/icon.svg', alt: '' }), h('h1', {}, 'Write your bands in Hevy notes. Get the real weight.'),
-    message && h('p', { role: 'alert' }, message),
-    h('p', { style: { margin: '24px 0' } }, h('a', { class: 'btn primary wide', href: '/login' }, 'Log in with Hevy')),
-    h('p', { class: 'small dim' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
-    h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.')),
-    demo && h('div', { class: 'demo' }, demo.title, demo.stage, demo.tabs)), footer());
-  if (demo) demo.play(0, true);
+      h('img', { src: '/icon.svg', alt: '' }), h('h1', {}, 'Write your bands in Hevy notes. Get the real weight.'),
+      message && h('p', { role: 'alert' }, message),
+      h('p', {}, 'For any exercise set to Resistance Band in Hevy. Free, in kg or lb, and you don\'t need Hevy Pro.'),
+      h('p', { style: { margin: '24px 0 16px' } }, h('a', { class: 'btn primary wide', href: '/login' }, 'Log in with Hevy')),
+      h('p', { class: 'small dim' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
+      h('p', { class: 'small dim' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.')),
+    demo.view), footer());
+  demo.play(0, true);
 }
 
 // ---- how it works ----
@@ -123,15 +123,27 @@ function examples() {
   ];
 }
 
-/** The animated example. `play(0, true)` runs through every scene once. */
-function createDemo() {
+/** The animated example. `play(0, true)` runs through every scene, once or over and over. */
+function createDemo({ loop = false } = {}) {
   const scenes = examples(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const title = h('h2', { 'aria-live': 'polite' }), note = h('div', { class: 'typed' }), step = h('p', { class: 'step' }), sets = h('div');
-  const stage = h('div', { class: 'card', role: 'img' }, note, step, sets);
-  const pause = ms => new Promise(done => setTimeout(done, still ? 0 : ms));
-  let playing = 0;
+  const stage = h('div', { class: 'card', role: 'img' }, h('p', { class: 'where' }, 'Note on a resistance band exercise in Hevy'), note, step, sets);
+  const PACE = 1.3; // higher is slower
+  const pause = ms => new Promise(done => setTimeout(done, still ? 0 : ms * PACE));
+  let playing = 0, current = 0, running = false;
+  const control = h('button', { class: 'control', hidden: still, onclick: () => {
+    if (running) { playing++; setRunning(false); } else play(current === scenes.length - 1 ? 0 : current, true);
+  } });
+  function setRunning(on) {
+    running = on;
+    control.replaceChildren(icon(on ? 'M9 6v12M15 6v12' : 'M8 5l11 7-11 7z', 20));
+    control.setAttribute('aria-label', on ? 'Pause the example' : 'Play the example');
+    control.title = on ? 'Pause' : 'Play';
+  }
 
   async function play(index, goOn) {
+    current = index;
+    setRunning(goOn && !still);
     const turn = ++playing, stopped = () => turn !== playing || !stage.isConnected;
     const scene = scenes[index];
     tabs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === index)));
@@ -164,17 +176,18 @@ function createDemo() {
     if (scene.flagged) { note.textContent = scene.flagged.join('\n'); note.classList.add('flagged'); }
     for (const [i, s] of scene.sets.entries()) {
       if (stopped()) return;
-      if (s) { cells[i].replaceChildren(fmt(comboKg(s)), stripes(s)); cells[i].classList.add('filled'); }
+      if (s) { cells[i].replaceChildren(`${comboLabel(s)} · ${fmt(comboKg(s))}`, stripes(s)); cells[i].classList.add('filled'); }
       await pause(220);
     }
-    // Plays through once, then stops.
-    if (!goOn || still || index === scenes.length - 1) return;
-    await pause(2200);
-    if (!stopped()) play(index + 1, true);
+    if (!goOn || still) return;
+    const last = index === scenes.length - 1;
+    if (last && !loop) return setRunning(false);
+    await pause(last ? 3200 : 2200);
+    if (!stopped()) play(last ? 0 : index + 1, true);
   }
 
   const tabs = scenes.map((s, i) => h('button', { class: 'tab grow', 'aria-label': s.title, title: s.title, onclick: () => play(i, false) }));
-  return { title, stage, tabs: h('div', { class: 'row' }, tabs), play, stop: () => { playing++; } };
+  return { view: h('div', { class: 'demo' }, title, stage, h('div', { class: 'row' }, tabs, control)), play, stop: () => { playing++; } };
 }
 
 function renderGuide() {
@@ -183,7 +196,7 @@ function renderGuide() {
     h('div', {}, h('h1', {}, 'Write your bands in the note'),
       h('p', {}, 'Do this in Hevy each time you log a resistance band exercise. Your last note shows in grey to remind you.'),
       h('p', {}, 'Weights change after you ', h('strong', {}, 'finish'), ' the workout, or edit it later and ', h('strong', {}, 'save'), '.')),
-    h('div', { class: 'demo' }, demo.title, demo.stage, demo.tabs),
+    demo.view,
     h('p', {}, h('button', { class: 'primary wide', onclick: () => { demo.stop(); renderHome(); } }, 'Got it'))));
   demo.play(0, true);
 }
