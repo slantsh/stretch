@@ -1,0 +1,29 @@
+# One machine that never sleeps, with its database on a volume.
+app = "stretch-for-hevy"
+primary_region = "sin"
+
+[env]
+  PUBLIC_URL = "https://stretch-for-hevy.fly.dev"
+
+[mounts]
+  source = "stretch_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
