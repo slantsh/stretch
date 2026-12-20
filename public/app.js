@@ -88,7 +88,23 @@ const logOut = () => run(async () => { await api('POST', '/api/logout', {}); boo
 const deleteData = () => confirmSheet('Delete your Stretch data?', 'This deletes your bands, combos and Hevy login. Your routines stay in Hevy. To fully disconnect, also remove Stretch in Hevy under “Apps and AI plugins”.', 'Delete', () => run(async () => {
   await api('POST', '/api/delete-data', {}); renderLogin('Your Stretch data was deleted.');
 }));
-const accountButtons = () => !state.demo && h('div', { class: 'row' }, h('span', { class: 'user', title: state.username }, state.username), h('button', { onclick: logOut }, 'Log out'), h('button', { class: 'danger', onclick: deleteData }, 'Delete my data'));
+/** The username, which opens a menu with Log out and Delete my data. */
+function accountMenu() {
+  if (state.demo) return null;
+  const menu = h('div', { class: 'menu', id: 'account-menu', hidden: true },
+    h('button', { onclick: logOut }, 'Log out'), h('button', { class: 'danger', onclick: () => { toggle(false); deleteData(); } }, 'Delete my data'));
+  const name = h('button', { class: 'user', 'aria-expanded': 'false', 'aria-controls': 'account-menu', 'aria-label': `Account: ${state.username}`, onclick: () => toggle(menu.hidden) },
+    h('span', {}, state.username), icon('M6 15l6-6 6 6', 16));
+  const box = h('div', { class: 'account' }, menu, name);
+  const outside = e => { if (!box.contains(e.target)) toggle(false); };
+  const escape = e => { if (e.key === 'Escape') { toggle(false); name.focus(); } };
+  function toggle(open) {
+    menu.hidden = !open;
+    name.setAttribute('aria-expanded', String(open));
+    for (const [event, close] of [['pointerdown', outside], ['keydown', escape]]) document[open ? 'addEventListener' : 'removeEventListener'](event, close);
+  }
+  return box;
+}
 
 // ---- login ----
 function renderLogin(message) {
@@ -245,7 +261,7 @@ function renderHome(fresh) {
       h('button', { class: 'push', onclick: renderExercises }, 'Exercises'), h('button', { onclick: renderBands }, 'Bands')),
     state.demo && h('p', { class: 'small dim' }, 'Demo with sample data. Nothing is sent to Hevy.'),
     h('div', { class: 'home' }, updates, routines, next),
-    footer(accountButtons()));
+    footer(accountMenu()));
 }
 
 function moveCard(m) {
@@ -487,7 +503,7 @@ function renderBands() {
         h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.'),
         first && save,
         !first && h('button', { class: 'wide', style: { 'margin-top': '22px' }, onclick: renderGuide }, 'How to write notes'))),
-    first && footer(accountButtons()));
+    first && footer(accountMenu()));
 }
 
 function home() { state.bands.length ? renderHome(true) : renderBands(); }
