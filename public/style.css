@@ -33,14 +33,15 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 /* Range mode doesn't fit in one row on narrow screens: each band becomes a card of two rows, tinted with its color. */
 .bandlist { container-type: inline-size; }
 @container (max-width: 440px) {
-  .bandlist .bandrow.range { grid-template-columns: 40px 1fr 1fr 1fr 1fr 32px; grid-template-areas: "col name name name short x" "col min max calc own own"; gap: 6px; padding: 6px 6px 6px 8px; border-left: 4px solid var(--band, transparent); }
-  .bandlist .bandrow.range:not(.bandhead) { background: color-mix(in srgb, var(--band) 14%, var(--card)); }
-  .bandlist .bandrow.range.bandhead { border-color: transparent; margin-bottom: 4px; }
-  .bandlist .bandrow.range .c-col { grid-area: col; align-self: stretch; height: auto; } .bandlist .bandhead.range .c-col { align-self: start; }
-  .bandlist .bandrow.range .c-name { grid-area: name; } .bandlist .bandrow.range .c-short { grid-area: short; } .bandlist .bandrow.range .c-x { grid-area: x; }
-  .bandlist .bandrow.range .c-min { grid-area: min; } .bandlist .bandrow.range .c-max { grid-area: max; } .bandlist .bandrow.range .c-calc { grid-area: calc; } .bandlist .bandrow.range .c-own { grid-area: own; }
+  .bandlist .bandhead.range { visibility: hidden; height: 0; margin: 14px 0 0; padding: 0; border: 0; }
+  .bandlist .bandrow.range { grid-template-columns: 40px 1fr 1fr 1fr 1fr 32px; grid-template-areas: "col name name name short x" "col min max calc own own"; gap: 8px 6px; padding: 8px 6px 8px 8px; border-left: 4px solid var(--band); background: color-mix(in srgb, var(--band) 14%, var(--card)); }
+  .bandlist .bandrow.range .label { display: block; }
+  .bandlist .bandrow.range .c-col input { flex: 1; height: auto; }
+  .bandlist .range .c-col { grid-area: col; align-self: stretch; } .bandlist .range .c-name { grid-area: name; } .bandlist .range .c-short { grid-area: short; } .bandlist .range .c-x { grid-area: x; align-self: start; margin-top: 18px; }
+  .bandlist .range .c-min { grid-area: min; } .bandlist .range .c-max { grid-area: max; } .bandlist .range .c-calc { grid-area: calc; } .bandlist .range .c-own { grid-area: own; }
 }
-.calc { padding-left: 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.field { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .field .label { display: none; font-size: 12px; color: var(--dim); }
+.calc { display: flex; align-items: center; min-height: 44px; padding-left: 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .modes { display: flex; gap: 6px; margin-top: 14px; } .modes button { min-height: 34px; padding: 4px 12px; font-size: 14px; }
 .formula { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; } .formula span { flex: none; color: var(--dim); }
 [aria-invalid=true] { border-color: var(--bad); }
