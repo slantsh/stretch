@@ -33,8 +33,8 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 /* Range mode doesn't fit in one row on narrow screens: each band becomes a card of two rows, tinted with its color. */
 .bandlist { container-type: inline-size; }
 @container (max-width: 440px) {
-  .bandlist .bandhead.range { visibility: hidden; height: 0; margin: 14px 0 0; padding: 0; border: 0; }
-  .bandlist .bandrow.range { grid-template-columns: 40px 1fr 1fr 1fr 1fr 32px; grid-template-areas: "col name name name short x" "col min max calc own own"; gap: 8px 6px; padding: 8px 6px 8px 8px; border-left: 4px solid var(--band); background: color-mix(in srgb, var(--band) 14%, var(--card)); }
+  .bandlist .bandhead.range { visibility: hidden; height: 0; margin: 14px 0 0; padding: 0; }
+  .bandlist .bandrow.range { grid-template-columns: 40px 1fr 1fr 1fr 1fr 32px; grid-template-areas: "col name name name short x" "col min max calc own own"; gap: 8px 6px; padding: 8px 6px; background: color-mix(in srgb, var(--band) 14%, var(--card)); }
   .bandlist .bandrow.range .label { display: block; }
   .bandlist .bandrow.range .c-col input { flex: 1; height: auto; }
   .bandlist .range .c-col { grid-area: col; align-self: stretch; } .bandlist .range .c-name { grid-area: name; } .bandlist .range .c-short { grid-area: short; } .bandlist .range .c-x { grid-area: x; align-self: start; margin-top: 18px; }
@@ -81,9 +81,10 @@ dialog { background: var(--bg); color: var(--text); border: 1px solid var(--line
 dialog::backdrop { background: #000a; }
 .total { font-size: 38px; font-weight: 700; margin: 0; } .combo { min-height: 24px; margin: 0; }
 .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-.chip { border: 2px solid var(--line); display: flex; background: var(--card); } .chip.on { border-color: var(--text); }
+.chip { border: 2px solid var(--line); display: flex; background: color-mix(in srgb, var(--band) 14%, var(--card)); } .chip.on { border-color: var(--text); }
 .chip button { border: 0; background: none; } .chip .add:disabled { opacity: 1; }
-.chip .add { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; min-height: 60px; border-left: 12px solid var(--band); line-height: 1.25; }
+.chip .add { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; min-height: 60px; line-height: 1.25; }
+.chip .add::before { content: ''; flex: none; width: 16px; height: 16px; background: var(--band); border: 1px solid #8888; }
 .chip .less { width: 48px; font-size: 22px; padding: 0; border-left: 1px solid var(--line); }
 #toast { position: fixed; left: 16px; right: 16px; bottom: 84px; max-width: 528px; margin: auto; background: var(--text); color: var(--bg); padding: 12px 16px; z-index: 5; }
 .bar { position: sticky; bottom: 0; margin: 20px -16px 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
