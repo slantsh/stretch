@@ -117,7 +117,7 @@ function renderLogin(message) {
       message && h('p', { role: 'alert' }, message),
       h('p', {}, 'For any exercise set to Resistance Band in Hevy. Free, in kg or lb, and you don\'t need Hevy Pro.'),
       h('p', { style: { margin: '24px 0 16px' } }, h('a', { class: 'btn primary wide', href: '/login' }, 'Log in with Hevy')),
-      h('p', { class: 'small' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
+      h('p', { class: 'small' }, 'Stretch reads your routines, recent workouts, exercises and weight unit. It updates the weights of new workouts from your band notes a few seconds after you finish them, which you can turn off. It changes routines and adds exercises only when you tell it to. Your bands and Hevy login are stored here until you delete them.'),
       h('p', { class: 'small' }, 'Stretch for Hevy is independent. It is not made or endorsed by Hevy.')),
     demo.view), footer());
   demo.play(0, true);
@@ -537,7 +537,7 @@ function renderBands() {
         h('button', { class: 'wide', onclick: () => { edit.push({ id: uid(), name: '', color: '#a3a3a3', weightKg: null, qty: 1 }); draw(); } }, 'Add a band'),
         !first && save),
       h('div', { class: 'settings' }, h('h2', {}, 'Update workouts automatically'), autos,
-        h('p', {}, 'This happens after you finish a workout in Hevy, or edit one and save it. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy. Unclear lines get a ! at the start. Fix them in Hevy or here.'),
+        h('p', {}, 'New workouts update a few seconds after you finish them in Hevy. Edited workouts update within 15 minutes of saving. Unclear lines get a ! at the start. Fix them in Hevy or here, and for the next 2 hours a fix is picked up within 30 seconds. Shared or private applies to every workout Stretch updates. Shared can show as Followers in Hevy.'),
         first && save,
         !first && h('button', { class: 'wide', style: { 'margin-top': '22px' }, onclick: renderGuide }, 'How to write notes'))),
     first && footer(accountMenu()));
