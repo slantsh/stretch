@@ -58,11 +58,11 @@ function forgetIdle(idle = 3600_000) {
 if (!demo) setInterval(forgetIdle, 10 * 60_000).unref();
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const FILES = new Set(['index.html', 'privacy.html', 'app.js', 'style.css', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'preview.png', 'manifest.webmanifest']);
+const FILES = new Set(['index.html', 'privacy.html', 'app.js', 'formula.js', 'style.css', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'preview.png', 'manifest.webmanifest']);
 
 const routes = {
   'GET /api/state': app => app.state(),
-  'PUT /api/bands': (app, _, body) => app.saveBands(body.bands),
+  'PUT /api/bands': (app, _, body) => app.saveBands(body.bands, { range: body.range, formula: body.formula }),
   'PUT /api/unit': (app, _, body) => app.saveUnit(body.unit),
   'GET /api/routines': (app, url) => app.routines(url.searchParams.has('fresh')),
   'PUT /api/routines': (app, _, body) => app.saveRoutine(body),

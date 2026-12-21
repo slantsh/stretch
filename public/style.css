@@ -29,6 +29,10 @@ input, textarea { padding: 8px 10px; width: 100%; } textarea { display: block; m
 .item { width: 100%; justify-content: space-between; text-align: left; min-height: 56px; }
 .bandrow { display: grid; grid-template-columns: 40px 1fr 52px 58px 40px 32px; gap: 6px; align-items: center; margin-bottom: 8px; }
 .bandrow input { padding: 8px 6px; } .bandrow input[type=color] { padding: 4px; } .bandrow button { padding: 0; }
+.bandrow.range { grid-template-columns: 40px 1fr 44px 50px 50px 36px 28px; gap: 5px; }
+.modes { display: flex; gap: 6px; margin-top: 14px; } .modes button { min-height: 34px; padding: 4px 12px; font-size: 14px; }
+.formula { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; } .formula span { flex: none; color: var(--dim); }
+[aria-invalid=true] { border-color: var(--bad); }
 .bandhead { font-size: 13px; color: var(--dim); margin: 18px 0 4px; }
 .set { display: grid; grid-template-columns: 28px 1fr 1.6fr; gap: 10px; align-items: center; margin-top: 8px; }
 .set.example { grid-template-columns: 44px 92px 1fr; gap: 12px; }
@@ -117,6 +121,7 @@ footer { position: sticky; top: 100vh; padding-top: 32px; display: flex; align-i
   .login .demo { grid-row: 1; margin-top: max(0px, 28vh - 163px); } .login h1 { font-size: 44px; } .login .btn { max-width: 320px; }
   .bar { margin: 20px 0 0; padding: 12px 0; display: flex; align-items: center; justify-content: flex-end; gap: 24px; } .bar p { margin: 0; } .bar .primary { width: 280px; flex: none; }
   .bandrow { grid-template-columns: 44px 1fr 72px 80px 56px 40px; gap: 8px; }
+  .bandrow.range { grid-template-columns: 44px 1fr 64px 68px 68px 52px 40px; gap: 8px; }
   dialog { margin: auto; max-width: 480px; padding: 24px; }
 }
 @media (min-width: 1100px) { .set.example { grid-template-columns: 52px 130px 1fr; gap: 16px; } }

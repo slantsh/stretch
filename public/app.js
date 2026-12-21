@@ -1,3 +1,5 @@
+import { compile } from '/formula.js';
+
 const LB = 0.45359237;
 const $ = id => document.getElementById(id);
 const view = $('view'), sheet = $('sheet');
@@ -464,20 +466,40 @@ const sampleBands = () => SAMPLE.map(([name, color, lb, short]) => ({ id: uid(),
 function renderBands() {
   const first = !state.bands.length;
   const edit = first ? sampleBands() : state.bands.map(b => ({ ...b }));
-  const rows = h('div');
-  const draw = () => rows.replaceChildren(...edit.map((b, i) => h('div', { class: 'bandrow' },
-    h('input', { type: 'color', value: b.color, 'aria-label': `Color of band ${i + 1}`, oninput: e => { b.color = e.target.value; } }),
-    h('input', { value: b.name, maxlength: 40, 'aria-label': `Name of band ${i + 1}`, oninput: e => { b.name = e.target.value; } }),
-    h('input', { value: b.short ?? '', maxlength: 6, autocapitalize: 'none', 'aria-label': `Shorthand for band ${i + 1}`, oninput: e => { b.short = e.target.value; } }),
-    h('input', { value: b.weightKg ? num(toUnit(b.weightKg)) : '', inputmode: 'decimal', 'aria-label': `Weight of band ${i + 1}`, oninput: e => { const n = parse(e.target.value); b.weightKg = n == null ? null : toKg(n); } }),
-    h('input', { value: b.qty ?? '', inputmode: 'numeric', 'aria-label': `How many of band ${i + 1} you own`, oninput: e => { b.qty = parse(e.target.value); } }),
-    h('button', { class: 'plain', 'aria-label': `Remove band ${i + 1}`, onclick: () => { edit.splice(i, 1); draw(); } }, '✕'))));
+  let range = state.range, formula = state.formula;
+  const rows = h('div'), headRow = h('div');
+  const weightInput = (b, key, label) => h('input', { value: b[key] != null ? num(toUnit(b[key])) : '', inputmode: 'decimal', 'aria-label': label, oninput: e => { const n = parse(e.target.value); b[key] = n == null ? null : toKg(n); } });
+  const draw = () => {
+    headRow.replaceChildren(h('div', { class: `bandrow bandhead${range ? ' range' : ''}` }, h('span', {}, 'Color'), h('span', {}, 'Name'), h('span', {}, 'Short'),
+      range ? [h('span', {}, 'Min'), h('span', {}, 'Max')] : h('span', {}, state.unit), h('span', {}, 'Own')));
+    rows.replaceChildren(...edit.map((b, i) => h('div', { class: `bandrow${range ? ' range' : ''}` },
+      h('input', { type: 'color', value: b.color, 'aria-label': `Color of band ${i + 1}`, oninput: e => { b.color = e.target.value; } }),
+      h('input', { value: b.name, maxlength: 40, 'aria-label': `Name of band ${i + 1}`, oninput: e => { b.name = e.target.value; } }),
+      h('input', { value: b.short ?? '', maxlength: 6, autocapitalize: 'none', 'aria-label': `Shorthand for band ${i + 1}`, oninput: e => { b.short = e.target.value; } }),
+      range ? [weightInput(b, 'minKg', `Lowest resistance of band ${i + 1}`), weightInput(b, 'maxKg', `Highest resistance of band ${i + 1}`)]
+        : weightInput(b, 'weightKg', `Weight of band ${i + 1}`),
+      h('input', { value: b.qty ?? '', inputmode: 'numeric', 'aria-label': `How many of band ${i + 1} you own`, oninput: e => { b.qty = parse(e.target.value); } }),
+      h('button', { class: 'plain', 'aria-label': `Remove band ${i + 1}`, onclick: () => { edit.splice(i, 1); draw(); } }, '✕'))));
+    formulaRow.hidden = !range;
+  };
+  const valid = text => { try { compile(text); return true; } catch { return false; } };
+  const formulaInput = h('input', { value: formula, maxlength: 100, autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Formula for the weight of a band from its range, using min and max', oninput: e => {
+    formula = e.target.value;
+    e.target.setAttribute('aria-invalid', String(!valid(formula)));
+  } });
+  const formulaRow = h('label', { class: 'formula' }, h('span', {}, 'Weight ='), formulaInput);
+  const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'Band weights' }, [['Range', true], ['Single', false]].map(([label, value]) => h('button', { 'aria-pressed': String(value === range), onclick: e => {
+    range = value;
+    // A band that had one weight starts with that weight as its whole range.
+    if (range) for (const b of edit) if (b.minKg == null && b.maxKg == null && b.weightKg) b.minKg = b.maxKg = b.weightKg;
+    for (const x of modes.children) x.setAttribute('aria-pressed', String(x === e.currentTarget));
+    draw();
+  } }, label)));
   draw();
-  const head = h('span', {}, state.unit);
   const units = ['lb', 'kg'].map(u => h('button', { 'aria-pressed': String(u === state.unit), onclick: () => run(async () => {
     state.unit = (await api('PUT', '/api/unit', { unit: u })).unit;
     units.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === u)));
-    head.textContent = u; draw();
+    draw();
   }) }, u));
   const choices = (options, current, save) => {
     const all = options.map(([label, value]) => h('button', { class: 'grow', 'aria-pressed': String(value === current), onclick: e => {
@@ -488,15 +510,14 @@ function renderBands() {
   };
   const autos = choices([['Off', null], ['Shared', 'public'], ['Private', 'private']], state.auto, async v => { state.auto = (await api('PUT', '/api/auto', { visibility: v })).auto; });
   const save = h('p', {}, h('button', { class: 'primary wide', onclick: async e => {
-    if (await run(async () => { state.bands = (await api('PUT', '/api/bands', { bands: edit })).bands; }, e.currentTarget)) { if (first) renderGuide(); else { renderHome(); toast('Bands saved'); } }
+    if (await run(async () => { ({ bands: state.bands, range: state.range, formula: state.formula } = await api('PUT', '/api/bands', { bands: edit, range, formula })); }, e.currentTarget)) { if (first) renderGuide(); else { renderHome(); toast('Bands saved'); } }
   } }, 'Save bands'));
   show(
     h('div', { class: 'row' }, !first && backButton(renderHome), h('h1', { class: 'grow' }, first ? 'Set up your bands' : 'Bands'), units),
     first && h('p', {}, 'These weights are examples. Change them to match yours.'),
     h('div', { class: 'cols' },
       h('div', {},
-        h('div', { class: 'bandrow bandhead' }, h('span', {}, 'Color'), h('span', {}, 'Name'), h('span', {}, 'Short'), head, h('span', {}, 'Own')),
-        rows,
+        modes, headRow, rows, formulaRow,
         h('button', { class: 'wide', onclick: () => { edit.push({ id: uid(), name: '', color: '#a3a3a3', weightKg: null, qty: 1 }); draw(); } }, 'Add a band'),
         !first && save),
       h('div', { class: 'settings' }, h('h2', {}, 'Update workouts automatically'), autos,

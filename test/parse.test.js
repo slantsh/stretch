@@ -65,6 +65,13 @@ test('unclear lines are flagged, not guessed', () => {
   ]) assert.match(read(note) ?? '', why, note);
 });
 
+test('a line that looks cut off is flagged instead of counting what is left', () => {
+  for (const note of ['yellow,', 'yellow, ', 'yellow +', 'yellow and', 'red, yellow,', 'r +', 'red 12 reps,']) assert.match(read(note), /looks cut off/, note);
+  assert.deepEqual(parseNote('red\nyellow,\nred', owned, N3).flagged, [1]);
+  for (const note of ['red, felt easy,', 'red, hard and', 'red!']) assert.equal(read(note), all('r'), note);
+  assert.equal(read('keep it slow,'), null);
+});
+
 test('misspelled or unknown bands are flagged', () => {
   for (const [note, word] of [['yelow', 'yelow'], ['rde', 'rde'], ['bleu', 'bleu'], ['orange', 'orange'], ['red yelow', 'yelow'], ['r grn', 'grn'], ['ylloe + red', 'ylloe'], ['+ red yelow', 'yelow'],
     ['red, yelow', 'yelow'], ['red, bleu felt hard', 'bleu'], ['red purpel', 'purpel'], ['red\nbleu\nred', 'bleu']]) assert.equal(read(note), `“${word}” isn't one of your bands.`, note);

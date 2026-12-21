@@ -27,8 +27,9 @@ red
 | `back felt tight` | A comment |
 | `red yelow` | Flagged as `! red yelow`, and not updated until it's fixed |
 | `red, 10kg db` | Flagged, because the band isn't the whole weight |
+| `yellow,` | Flagged, because it looks cut off |
 
-Names, shorthand and weights can be changed under Bands. Only exercises with Resistance Band as their equipment in Hevy are read. Notes are read by fixed rules, not AI.
+Names, shorthand and weights can be changed under Bands. For bands sold as a range like 10–15 lb, pick Range: each band gets the weight from a formula you can change, `(max-min)/2 + min` (the midpoint) by default. Only exercises with Resistance Band as their equipment in Hevy are read. Notes are read by fixed rules, not AI.
 
 ## What else it does
 

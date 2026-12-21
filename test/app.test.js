@@ -8,6 +8,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bandNote, cleanBands, comboKg, comboLabel, hitTarget, LB, nextCombo, toHevyExercise, toHevyWorkoutExercise } from '../lib/bands.js';
+import { compile, DEFAULT_FORMULA } from '../public/formula.js';
 import { starters } from '../lib/starter-exercises.js';
 import { demoData, demoTransport } from '../lib/demo.js';
 import { Hevy, HevyError, limitTransport } from '../lib/hevy.js';
@@ -86,6 +87,37 @@ test('sets without a rep target leave the rep range out, because Hevy rejects an
 test('invalid bands are rejected', () => {
   assert.throws(() => cleanBands([{ id: 'a', name: 'Red', color: 'red', weightKg: 1, qty: 1 }]), /color/);
   assert.throws(() => cleanBands([{ id: 'a', name: 'Red', color: '#ff0000', weightKg: 0, qty: 1 }]), /weight/);
+});
+
+test('a band range becomes one weight through the formula', () => {
+  assert.equal(compile(DEFAULT_FORMULA)(10, 15), 12.5);
+  assert.equal(compile('max')(10, 15), 15);
+  assert.equal(compile('(min + max) × 0,5')(10, 20), 15);
+  assert.equal(compile('-min + 2*max')(10, 15), 20);
+  for (const bad of ['', 'min +', 'avg', '(min', 'max)', 'process.exit()', 'min max']) assert.throws(() => compile(bad), /formula can use/);
+});
+
+test('in range mode every band needs a range, and its weight comes from the formula', () => {
+  const b = (minKg, maxKg) => ({ id: 'a', name: 'Red', color: '#ff0000', weightKg: 1, minKg, maxKg, qty: 1 });
+  const mid = (min, max) => (min + max) / 2;
+  assert.equal(cleanBands([b(4, 6)], mid)[0].weightKg, 5);
+  assert.throws(() => cleanBands([b(6, 4)], mid), /lowest first/);
+  assert.throws(() => cleanBands([b(null, 4)], mid), /range/);
+  assert.throws(() => cleanBands([b(4, 6)], () => -1), /no usable weight/);
+  assert.equal(cleanBands([b(4, 6)])[0].weightKg, 1, 'single mode keeps the typed weight');
+  assert.deepEqual([cleanBands([b(4, 6)])[0].minKg, cleanBands([b(4, 6)])[0].maxKg], [4, 6], 'and remembers the range');
+});
+
+test('saving ranges works the formula out in the person\'s unit and remembers the choice', () => {
+  const { app, store } = setup();
+  store.set('unit', 'lb');
+  const band = { id: 'a', name: 'Red', color: '#ff0000', minKg: 10 * LB, maxKg: 15 * LB, qty: 1 };
+  assert.equal(Math.round(app.saveBands([band], { range: true }).bands[0].weightKg / LB * 100) / 100, 12.5);
+  assert.equal(Math.round(app.saveBands([band], { range: true, formula: 'min + 2' }).bands[0].weightKg / LB * 100) / 100, 12);
+  assert.deepEqual([app.state().range, app.state().formula], [true, 'min + 2']);
+  assert.throws(() => app.saveBands([band], { range: true, formula: 'avg' }), /formula can use/);
+  assert.equal(app.state().formula, 'min + 2', 'a bad formula changes nothing');
+  assert.equal(app.saveBands([{ ...band, weightKg: 1 }], { range: false }).range, false);
 });
 
 test('bands get sensible shorthand, and clashes are refused', () => {
@@ -534,6 +566,22 @@ test('routines are kept for a minute, but reloading, saving and errors get new o
   await assert.rejects(app.routines(), /down/);
   hevy.routines = real;
   assert.equal((await app.routines()).routines.length, 1, 'an error is not kept');
+});
+
+test('a warning is logged when Hevy saves other notes than it was sent', async t => {
+  const logged = t.mock.method(console, 'error', () => {});
+  for (const lose of [false, true]) {
+    const inner = demoTransport(), store = userStore();
+    store.set('bands', demoData().bands); store.set('auto', { visibility: 'private', since: 0 });
+    const hevy = new Hevy(async (m, p, b) => {
+      const r = await inner(m, p, b);
+      if (lose && m === 'PUT') r.exercises[0].pinned_notes[0].content = 'red +';
+      return r;
+    });
+    await createApp({ hevy, store, demo: true }).autoUpdate();
+    assert.equal(logged.mock.calls.filter(c => /different notes/.test(c.arguments[0])).length, lose ? 1 : 0);
+  }
+  assert.ok(logged.mock.calls.every(c => !/red/.test(c.arguments[0])), 'without the note itself');
 });
 
 test('only people who turned it on are checked', () => {
