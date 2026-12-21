@@ -71,6 +71,10 @@ After that, pushing to `main` runs the tests and updates the site if they pass (
 - **Data:** workouts and notes aren't stored. Hevy tokens are encrypted with a key made from the client secret, so changing the secret means everyone logs in again. Data is deleted 3 days after someone disconnects in Hevy.
 - **Exercises** are listed in `lib/starter-exercises.js`. Hevy's API can't edit or delete them once added.
 
+## AI disclosure
+
+Much of Stretch's code was written with Claude, an AI model by Anthropic, using Claude Code. The app itself uses no AI: notes are read by fixed rules, and nothing you write is sent to an AI service.
+
 ## License
 
 [AGPL-3.0](LICENSE). If you run a changed version as a website, you have to offer its users the source code. Some exercise names come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain. Hevy's name and logo belong to Hevy.
