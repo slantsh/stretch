@@ -468,24 +468,37 @@ function renderBands() {
   const edit = first ? sampleBands() : state.bands.map(b => ({ ...b }));
   let range = state.range, formula = state.formula;
   const rows = h('div'), headRow = h('div');
-  const weightInput = (b, key, label) => h('input', { value: b[key] != null ? num(toUnit(b[key])) : '', inputmode: 'decimal', 'aria-label': label, oninput: e => { const n = parse(e.target.value); b[key] = n == null ? null : toKg(n); } });
+  let results = []; // [band, cell] for each row's worked-out weight
+  /** Each band's weight from its range, in the unit shown, or – while it can't be worked out yet. */
+  const refresh = () => {
+    let f = null;
+    try { f = compile(formula); } catch {}
+    for (const [b, cell] of results) {
+      const n = f && b.minKg != null && b.maxKg != null && b.minKg <= b.maxKg ? f(toUnit(b.minKg), toUnit(b.maxKg)) : NaN;
+      cell.textContent = Number.isFinite(n) && n > 0 ? num(Math.round(n * 10) / 10) : '–';
+    }
+  };
+  const weightInput = (b, key, label) => h('input', { value: b[key] != null ? num(toUnit(b[key])) : '', inputmode: 'decimal', 'aria-label': label, oninput: e => { const n = parse(e.target.value); b[key] = n == null ? null : toKg(n); refresh(); } });
   const draw = () => {
     headRow.replaceChildren(h('div', { class: `bandrow bandhead${range ? ' range' : ''}` }, h('span', {}, 'Color'), h('span', {}, 'Name'), h('span', {}, 'Short'),
-      range ? [h('span', {}, 'Min'), h('span', {}, 'Max')] : h('span', {}, state.unit), h('span', {}, 'Own')));
+      range ? [h('span', {}, 'Min'), h('span', {}, 'Max')] : null, h('span', {}, state.unit), h('span', {}, 'Own')));
+    results = range ? edit.map(b => [b, h('output', { class: 'calc', 'aria-label': `Weight of ${b.name || 'band'}` })]) : [];
     rows.replaceChildren(...edit.map((b, i) => h('div', { class: `bandrow${range ? ' range' : ''}` },
       h('input', { type: 'color', value: b.color, 'aria-label': `Color of band ${i + 1}`, oninput: e => { b.color = e.target.value; } }),
       h('input', { value: b.name, maxlength: 40, 'aria-label': `Name of band ${i + 1}`, oninput: e => { b.name = e.target.value; } }),
       h('input', { value: b.short ?? '', maxlength: 6, autocapitalize: 'none', 'aria-label': `Shorthand for band ${i + 1}`, oninput: e => { b.short = e.target.value; } }),
-      range ? [weightInput(b, 'minKg', `Lowest resistance of band ${i + 1}`), weightInput(b, 'maxKg', `Highest resistance of band ${i + 1}`)]
+      range ? [weightInput(b, 'minKg', `Lowest resistance of band ${i + 1}`), weightInput(b, 'maxKg', `Highest resistance of band ${i + 1}`), results[i][1]]
         : weightInput(b, 'weightKg', `Weight of band ${i + 1}`),
       h('input', { value: b.qty ?? '', inputmode: 'numeric', 'aria-label': `How many of band ${i + 1} you own`, oninput: e => { b.qty = parse(e.target.value); } }),
       h('button', { class: 'plain', 'aria-label': `Remove band ${i + 1}`, onclick: () => { edit.splice(i, 1); draw(); } }, '✕'))));
     formulaRow.hidden = !range;
+    refresh();
   };
   const valid = text => { try { compile(text); return true; } catch { return false; } };
   const formulaInput = h('input', { value: formula, maxlength: 100, autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Formula for the weight of a band from its range, using min and max', oninput: e => {
     formula = e.target.value;
     e.target.setAttribute('aria-invalid', String(!valid(formula)));
+    refresh();
   } });
   const formulaRow = h('label', { class: 'formula' }, h('span', {}, 'Weight ='), formulaInput);
   const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'Band weights' }, [['Range', true], ['Single', false]].map(([label, value]) => h('button', { 'aria-pressed': String(value === range), onclick: e => {
