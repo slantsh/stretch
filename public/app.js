@@ -478,19 +478,20 @@ function renderBands() {
       cell.textContent = Number.isFinite(n) && n > 0 ? num(Math.round(n * 10) / 10) : '–';
     }
   };
-  const weightInput = (b, key, label) => h('input', { value: b[key] != null ? num(toUnit(b[key])) : '', inputmode: 'decimal', 'aria-label': label, oninput: e => { const n = parse(e.target.value); b[key] = n == null ? null : toKg(n); refresh(); } });
+  const weightInput = (b, key, label) => h('input', { class: `c-${key.slice(0, 3)}`, value: b[key] != null ? num(toUnit(b[key])) : '', inputmode: 'decimal', 'aria-label': label, oninput: e => { const n = parse(e.target.value); b[key] = n == null ? null : toKg(n); refresh(); } });
   const draw = () => {
-    headRow.replaceChildren(h('div', { class: `bandrow bandhead${range ? ' range' : ''}` }, h('span', {}, 'Color'), h('span', {}, 'Name'), h('span', {}, 'Short'),
-      range ? [h('span', {}, 'Min'), h('span', {}, 'Max')] : null, h('span', {}, state.unit), h('span', {}, 'Own')));
-    results = range ? edit.map(b => [b, h('output', { class: 'calc', 'aria-label': `Weight of ${b.name || 'band'}` })]) : [];
-    rows.replaceChildren(...edit.map((b, i) => h('div', { class: `bandrow${range ? ' range' : ''}` },
-      h('input', { type: 'color', value: b.color, 'aria-label': `Color of band ${i + 1}`, oninput: e => { b.color = e.target.value; } }),
-      h('input', { value: b.name, maxlength: 40, 'aria-label': `Name of band ${i + 1}`, oninput: e => { b.name = e.target.value; } }),
-      h('input', { value: b.short ?? '', maxlength: 6, autocapitalize: 'none', 'aria-label': `Shorthand for band ${i + 1}`, oninput: e => { b.short = e.target.value; } }),
+    headRow.replaceChildren(h('div', { class: `bandrow bandhead${range ? ' range' : ''}` }, h('span', { class: 'c-col' }, 'Color'), h('span', { class: 'c-name' }, 'Name'), h('span', { class: 'c-short' }, 'Short'),
+      range ? [h('span', { class: 'c-min' }, 'Min'), h('span', { class: 'c-max' }, 'Max')] : null, h('span', { class: range ? 'c-calc' : null }, state.unit), h('span', { class: 'c-own' }, 'Own')));
+    results = range ? edit.map(b => [b, h('output', { class: 'calc c-calc', 'aria-label': `Weight of ${b.name || 'band'}` })]) : [];
+    // In range mode on a narrow screen each band is a card of two rows, tinted with its color.
+    rows.replaceChildren(...edit.map((b, i) => h('div', { class: `bandrow${range ? ' range' : ''}`, style: { '--band': b.color } },
+      h('input', { class: 'c-col', type: 'color', value: b.color, 'aria-label': `Color of band ${i + 1}`, oninput: e => { b.color = e.target.value; e.target.parentNode.style.setProperty('--band', b.color); } }),
+      h('input', { class: 'c-name', value: b.name, maxlength: 40, 'aria-label': `Name of band ${i + 1}`, oninput: e => { b.name = e.target.value; } }),
+      h('input', { class: 'c-short', value: b.short ?? '', maxlength: 6, autocapitalize: 'none', 'aria-label': `Shorthand for band ${i + 1}`, oninput: e => { b.short = e.target.value; } }),
       range ? [weightInput(b, 'minKg', `Lowest resistance of band ${i + 1}`), weightInput(b, 'maxKg', `Highest resistance of band ${i + 1}`), results[i][1]]
         : weightInput(b, 'weightKg', `Weight of band ${i + 1}`),
-      h('input', { value: b.qty ?? '', inputmode: 'numeric', 'aria-label': `How many of band ${i + 1} you own`, oninput: e => { b.qty = parse(e.target.value); } }),
-      h('button', { class: 'plain', 'aria-label': `Remove band ${i + 1}`, onclick: () => { edit.splice(i, 1); draw(); } }, '✕'))));
+      h('input', { class: 'c-own', value: b.qty ?? '', inputmode: 'numeric', 'aria-label': `How many of band ${i + 1} you own`, oninput: e => { b.qty = parse(e.target.value); } }),
+      h('button', { class: 'plain c-x', 'aria-label': `Remove band ${i + 1}`, onclick: () => { edit.splice(i, 1); draw(); } }, '✕'))));
     formulaRow.hidden = !range;
     refresh();
   };
@@ -530,7 +531,7 @@ function renderBands() {
     first && h('p', {}, 'These weights are examples. Change them to match yours.'),
     h('div', { class: 'cols' },
       h('div', {},
-        modes, headRow, rows, formulaRow,
+        modes, h('div', { class: 'bandlist' }, headRow, rows), formulaRow,
         h('button', { class: 'wide', onclick: () => { edit.push({ id: uid(), name: '', color: '#a3a3a3', weightKg: null, qty: 1 }); draw(); } }, 'Add a band'),
         !first && save),
       h('div', { class: 'settings' }, h('h2', {}, 'Update workouts automatically'), autos,
